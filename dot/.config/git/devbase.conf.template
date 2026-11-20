@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
+# Managed by DevBase. Put personal overrides in user.conf.
+
 [alias]
   cs = commit --signoff
   retris = rebase -i --signoff --gpg-sign

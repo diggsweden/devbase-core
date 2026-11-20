@@ -97,7 +97,7 @@ _render_colorscheme() {
   local rendered="${BATS_TEST_TMPDIR}/rendered"
   mkdir -p "$rendered"
 
-  envsubst_preserve_undefined "${DEVBASE_ROOT}/dot/.config/git/config.template" "${rendered}/gitconfig"
+  envsubst_preserve_undefined "${DEVBASE_ROOT}/dot/.config/git/devbase.conf.template" "${rendered}/gitconfig"
   run grep -E '^\s*editor = ' "${rendered}/gitconfig"
   assert_output --regexp 'editor = nano$'
 

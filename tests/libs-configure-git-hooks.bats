@@ -30,17 +30,40 @@ teardown() {
 @test "disabling hooks removes only DevBase-owned global values" {
   source_core_libs
   source "${DEVBASE_ROOT}/libs/configure-git-hooks.sh"
+  export PATH=/usr/bin:/bin
   export DEVBASE_ENABLE_GIT_HOOKS=false
   git config --file "$HOME/.gitconfig" core.hooksPath "$XDG_CONFIG_HOME/git/git-hooks"
-  git config --file "$XDG_CONFIG_HOME/git/config" --add core.hooksPath "$XDG_CONFIG_HOME/git/git-hooks"
-  git config --file "$XDG_CONFIG_HOME/git/config" --add core.hooksPath "$HOME/personal-hooks"
+  devbase_git_config core.hooksPath "$XDG_CONFIG_HOME/git/git-hooks"
+  git config --file "$XDG_CONFIG_HOME/git/user.conf" core.hooksPath "$HOME/personal-hooks"
   run configure_git_hooks
   assert_success
-  run git config --file "$XDG_CONFIG_HOME/git/config" --get-all core.hooksPath
+  run git config --file "$XDG_CONFIG_HOME/git/user.conf" --get-all core.hooksPath
   assert_success
   assert_output "$HOME/personal-hooks"
   run git config --file "$HOME/.gitconfig" --get-all core.hooksPath
+  assert_output "$XDG_CONFIG_HOME/git/git-hooks"
+  run devbase_git_config --get-all core.hooksPath
   assert_failure
+}
+
+@test "disabling hooks clears the old DevBase path after migration" {
+  source_core_libs
+  source "${DEVBASE_ROOT}/libs/utils.sh"
+  source "${DEVBASE_ROOT}/libs/configure-git-hooks.sh"
+  export PATH=/usr/bin:/bin DEVBASE_ENABLE_GIT_HOOKS=false
+  local git_dir="$XDG_CONFIG_HOME/git"
+  git config --file "$HOME/.gitconfig" core.hooksPath "$git_dir/git-hooks"
+  git config --file "$git_dir/config" core.hooksPath "$git_dir/git-hooks"
+  git config --file "$git_dir/user.conf" user.name Personal
+  cp "$git_dir/user.conf" "$TEST_DIR/user-original"
+  configure_git_includes
+
+  run configure_git_hooks
+  assert_success
+  assert_output --partial 'Git hooks disabled'
+  run git -C "$HOME" config --get-all core.hooksPath
+  assert_failure
+  cmp "$TEST_DIR/user-original" "$git_dir/user.conf"
 }
 
 @test "configure_git_hooks creates hooks directory" {
@@ -115,28 +138,14 @@ teardown() {
 }
 
 @test "configure_git_hooks configures git to use hooks directory" {
-  stub git "config --global core.hooksPath * : echo 'git config set'"
-  
-  run bash -c "
-    export HOME='${HOME}'
-    export XDG_CONFIG_HOME='${XDG_CONFIG_HOME}'
-    export DEVBASE_ROOT='${DEVBASE_ROOT}'
-    export DEVBASE_BACKUP_DIR='${DEVBASE_BACKUP_DIR}'
-    export DEVBASE_CUSTOM_DIR=''
-    export DEVBASE_ENABLE_GIT_HOOKS='true'
-    
-    source '${DEVBASE_ROOT}/libs/define-colors.sh' >/dev/null 2>&1
-    source '${DEVBASE_ROOT}/libs/validation.sh' >/dev/null 2>&1
-    source '${DEVBASE_ROOT}/libs/ui/ui-helpers.sh' >/dev/null 2>&1
-    source '${DEVBASE_ROOT}/libs/configure-git-hooks.sh' >/dev/null 2>&1
-    
-    configure_git_hooks
-  "
-  
+  source_core_libs
+  source "${DEVBASE_ROOT}/libs/configure-git-hooks.sh"
+  export PATH=/usr/bin:/bin
+  run configure_git_hooks
   assert_success
-  assert_output --partial "git config set"
-  
-  unstub git
+  run devbase_git_config --get core.hooksPath
+  assert_success
+  assert_output "$XDG_CONFIG_HOME/git/git-hooks"
 }
 
 @test "configure_git_hooks backs up existing hooks" {
@@ -144,7 +153,7 @@ teardown() {
   mkdir -p "${XDG_CONFIG_HOME}/git/git-hooks"
   echo "existing hook" > "${XDG_CONFIG_HOME}/git/git-hooks/existing-hook"
   
-  stub git "config --global core.hooksPath * : true"
+  stub git "config --file * core.hooksPath * : true"
   
   run bash -c "
     export HOME='${HOME}'
@@ -194,7 +203,7 @@ teardown() {
 }
 
 @test "configure_git_hooks makes .sh files in .d directories executable" {
-  stub git "config --global core.hooksPath * : true"
+  stub git "config --file * core.hooksPath * : true"
   
   run bash -c "
     export HOME='${HOME}'
@@ -255,7 +264,7 @@ teardown() {
   echo "hook1" > "${XDG_CONFIG_HOME}/git/git-hooks/hook1"
   echo "hook2" > "${XDG_CONFIG_HOME}/git/git-hooks/hook2"
   
-  stub git "config --global core.hooksPath * : true"
+  stub git "config --file * core.hooksPath * : true"
   
   run bash -c "
     export HOME='${HOME}'

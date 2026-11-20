@@ -158,6 +158,30 @@ install_dotfiles_to_target() {
   validate_dir_exists "$temp_dotfiles" "Temp dotfiles directory" || return 1
 
   show_progress info "Installing configuration files..."
+  local staged_git="${temp_dotfiles}/.config/git"
+  local git_file
+  for git_file in config .gitconfig user.conf; do
+    if [[ -e "$staged_git/$git_file" || -L "$staged_git/$git_file" ]]; then
+      show_progress error "Git $git_file is not a managed dotfile; use devbase.conf.template for defaults"
+      return 1
+    fi
+  done
+  if [[ -f "$staged_git/devbase.conf" ]]; then
+    local git_dir="${XDG_CONFIG_HOME:-$HOME/.config}/git"
+    mkdir -p -- "$git_dir" || return 1
+    if [[ -L "$git_dir/devbase.conf" || (-e "$git_dir/devbase.conf" && ! -f "$git_dir/devbase.conf") ]]; then
+      show_progress error "Refusing to replace non-regular Git config: $git_dir/devbase.conf"
+      return 1
+    fi
+    (
+      local candidate
+      candidate=$(mktemp "$git_dir/.devbase.conf.XXXXXX") || return 1
+      trap 'rm -f -- "$candidate"' EXIT
+      cat -- "$staged_git/devbase.conf" >"$candidate" || return 1
+      mv -T -- "$candidate" "$git_dir/devbase.conf"
+    ) || return 1
+    rm -- "$staged_git/devbase.conf" || return 1
+  fi
   local starship_seed="${temp_dotfiles}/.config/starship/starship.toml"
   if [[ -f "$starship_seed" ]]; then
     install_file_if_missing "$starship_seed" "${XDG_CONFIG_HOME}/starship/starship.toml" || return 1

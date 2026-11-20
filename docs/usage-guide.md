@@ -211,7 +211,7 @@ Fish is the interactive shell; Bash stays the login shell and hands over to Fish
 
 ### Git
 
-- **Config** (`~/.config/git/config`, managed; personal settings go in `~/.gitconfig`):
+- **Config** (`~/.config/git/devbase.conf`, managed; personal settings go in `~/.config/git/user.conf`):
   delta as pager with side-by-side diffs and `n`/`N` section navigation, `zdiff3` conflict style,
   `rerere` enabled, `rebase.autoStash` and `rebase.updateRefs`, `push.default simple` with `autoSetupRemote`,
   default branch `main`, global ignores in `~/.config/git/ignore`, editor from the setup choice.

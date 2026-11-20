@@ -49,17 +49,8 @@ deploy_ssh_configuration() {
 }
 
 @test "configure_git_user sets git config when values differ" {
-  cat > "${TEST_DIR}/bin/git" << 'SCRIPT'
-#!/usr/bin/env bash
-if [[ "$1" == "config" && "$2" == "--global" && "$3" == "user.name" && -z "$4" ]]; then
-  echo "oldname"
-elif [[ "$1" == "config" && "$2" == "--global" && "$3" == "user.email" && -z "$4" ]]; then
-  echo "old@example.com"
-fi
-exit 0
-SCRIPT
-  chmod +x "${TEST_DIR}/bin/git"
-
+  devbase_git_config user.name oldname
+  devbase_git_config user.email old@example.com
   export DEVBASE_GIT_AUTHOR='testauthor'
   export DEVBASE_GIT_EMAIL='test@example.com'
 
@@ -67,27 +58,25 @@ SCRIPT
 
   assert_success
   assert_output "true"
+  run devbase_git_config --get user.name
+  assert_output testauthor
+  run devbase_git_config --get user.email
+  assert_output test@example.com
 }
 
 @test "configure_git_user returns existing when config matches" {
-  cat > "${TEST_DIR}/bin/git" << 'SCRIPT'
-#!/usr/bin/env bash
-if [[ "$1" == "config" && "$2" == "--global" && "$3" == "user.name" && -z "$4" ]]; then
-  echo "testauthor"
-elif [[ "$1" == "config" && "$2" == "--global" && "$3" == "user.email" && -z "$4" ]]; then
-  echo "test@example.com"
-fi
-exit 0
-SCRIPT
-  chmod +x "${TEST_DIR}/bin/git"
-
   export DEVBASE_GIT_AUTHOR='testauthor'
   export DEVBASE_GIT_EMAIL='test@example.com'
+  configure_git_includes
+  configure_git_user
+  local inode
+  inode=$(stat -c %i "$XDG_CONFIG_HOME/git/devbase.conf")
 
   run --separate-stderr configure_git_user
 
   assert_success
   assert_output "existing"
+  test "$(stat -c %i "$XDG_CONFIG_HOME/git/devbase.conf")" = "$inode"
 }
 
 @test "configure_git_proxy sets http.proxy when proxy configured" {
@@ -528,13 +517,11 @@ SCRIPT
   assert_failure
 }
 
-# The shipped ~/.config/git/config template requires signatures. These tests
-# use the real git with an isolated HOME. `git config --global` reads only
-# ~/.gitconfig once that file exists, so effective values are read from $HOME.
+# The managed template requires signatures. Read effective settings with real Git.
 _write_git_template() {
   mkdir -p "${XDG_CONFIG_HOME}/git"
   printf '%s\n' '[commit]' '  gpgsign = true' '[tag]' '  gpgsign = true' '[gpg]' '  format = ssh' \
-    >"${XDG_CONFIG_HOME}/git/config"
+    >"${XDG_CONFIG_HOME}/git/devbase.conf"
 }
 
 @test "configure_git disables signing when no signing key exists" {
@@ -569,10 +556,10 @@ _write_git_template() {
 
 @test "configure_git re-enables signing once a DevBase key exists" {
   _write_git_template
-  # A previous run without a key disabled signing in ~/.gitconfig and left its marker.
-  git config --file "${HOME}/.gitconfig" commit.gpgsign false
-  git config --file "${HOME}/.gitconfig" tag.gpgsign false
-  git config --file "${HOME}/.gitconfig" devbase.signingDisabled true
+  # A previous managed run without a key disabled signing and left its marker.
+  devbase_git_config commit.gpgsign false
+  devbase_git_config tag.gpgsign false
+  devbase_git_config devbase.signingDisabled true
   mkdir -p "${HOME}/.ssh"
   echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey test@example.com" > "${HOME}/.ssh/id_ed25519.pub"
   export DEVBASE_GIT_AUTHOR='Test User' DEVBASE_GIT_EMAIL='test@example.com' DEVBASE_SSH_KEY_NAME='id_ed25519'
@@ -586,6 +573,28 @@ _write_git_template() {
   assert_output "true"
   run git -C "$HOME" config --get user.signingkey
   assert_output "${HOME}/.ssh/id_ed25519.pub"
+}
+
+@test "configure_git re-enables signing after migrating a marked legacy opt-out" {
+  _write_git_template
+  git config --file "$HOME/.gitconfig" commit.gpgsign false
+  git config --file "$HOME/.gitconfig" tag.gpgsign false
+  git config --file "$HOME/.gitconfig" devbase.signingDisabled true
+  git config --file "$HOME/.gitconfig" core.editor vim
+  mkdir -p "$HOME/.ssh"
+  echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey test@example.com' >"$HOME/.ssh/id_ed25519.pub"
+  export DEVBASE_GIT_AUTHOR='Test User' DEVBASE_GIT_EMAIL='test@example.com' DEVBASE_SSH_KEY_NAME='id_ed25519'
+
+  run configure_git
+  assert_success
+  run git -C "$HOME" config --get commit.gpgsign
+  assert_output true
+  run git -C "$HOME" config --get tag.gpgsign
+  assert_output true
+  run git -C "$HOME" config --get core.editor
+  assert_output vim
+  run git -C "$HOME" config --get devbase.signingDisabled
+  assert_failure
 }
 
 @test "configure_git_signing does not duplicate key in allowed_signers" {

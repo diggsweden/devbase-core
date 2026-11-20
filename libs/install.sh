@@ -567,6 +567,7 @@ apply_configurations() {
   process_and_copy_dotfiles || die "Failed to process dotfiles"
   configure_ssh || die "Failed to configure SSH"
   configure_git || die "Failed to configure Git"
+  configure_git_certificates || die "Failed to configure Git certificates"
   configure_git_hooks || die "Failed to configure git hooks"
 
   # Setup VS Code extensions if VS Code is installed or available

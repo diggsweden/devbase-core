@@ -9,6 +9,8 @@ if [[ -z "${DEVBASE_ROOT:-}" ]]; then
   return 1
 fi
 
+source "${DEVBASE_ROOT}/libs/git-config.sh"
+
 # Brief: Configure git hooks from templates and custom sources
 # Params: None
 # Uses: DEVBASE_ENABLE_GIT_HOOKS, DEVBASE_ROOT, DEVBASE_CUSTOM_DIR, XDG_CONFIG_HOME, DEVBASE_BACKUP_DIR (globals)
@@ -21,16 +23,15 @@ configure_git_hooks() {
 
   local hooks_dir="${XDG_CONFIG_HOME}/git/git-hooks"
   [[ "$DEVBASE_ENABLE_GIT_HOOKS" != "true" ]] && {
-    # Remove only values installed by DevBase, including older XDG/global files.
-    # Personal hook paths and repository-local overrides belong to the user.
     local config
-    for config in "$HOME/.gitconfig" "${XDG_CONFIG_HOME}/git/config"; do
-      [[ -f "$config" ]] || continue
-      if git config --file "$config" --fixed-value --get-all core.hooksPath "$hooks_dir" >/dev/null; then
-        git config --file "$config" --fixed-value --unset-all core.hooksPath "$hooks_dir" || return 1
-      fi
+    for config in "${XDG_CONFIG_HOME}/git/"{devbase.conf,config,.gitconfig}; do
+      remove_git_config_value "$config" core.hooksPath "$hooks_dir" || return 1
     done
-    show_progress info "Git hooks disabled"
+    if [[ "$(git config --global --includes --get core.hooksPath)" == "$hooks_dir" ]]; then
+      show_progress warning "DevBase Git hooks remain enabled by your Git configuration; remove core.hooksPath there to disable them"
+    else
+      show_progress info "Git hooks disabled"
+    fi
     return 0
   }
 
@@ -84,7 +85,7 @@ configure_git_hooks() {
   find "$hooks_dir" -type f -path "*/*.d/*.sh" ! -name "*.sample" -exec chmod +x {} \; || show_progress warning "Failed to make some hook scripts executable"
 
   # Configure git to use the hooks directory
-  git config --global core.hooksPath "$hooks_dir"
+  devbase_git_config core.hooksPath "$hooks_dir" || return 1
 
   local backed_up=0
   [[ -d "$backup_dir" ]] && backed_up=$(find "$backup_dir" -type f 2>/dev/null | wc -l)

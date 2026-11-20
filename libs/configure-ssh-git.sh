@@ -9,6 +9,8 @@ if [[ -z "${DEVBASE_ROOT:-}" ]]; then
   return 1
 fi
 
+source "${DEVBASE_ROOT}/libs/git-config.sh"
+
 # Brief: Initialize host trust once, including both organization seed locations
 setup_ssh_known_hosts() (
   local target_file="${HOME}/.ssh/known_hosts"
@@ -181,15 +183,15 @@ configure_git_user() {
   validate_var_set "USER" || return 1
 
   local existing_name
-  existing_name=$(git config --global user.name 2>/dev/null)
+  existing_name=$(devbase_git_config --get user.name 2>/dev/null) || existing_name=''
   local existing_email
-  existing_email=$(git config --global user.email 2>/dev/null)
+  existing_email=$(devbase_git_config --get user.email 2>/dev/null) || existing_email=''
 
   # DEVBASE_GIT_AUTHOR and DEVBASE_GIT_EMAIL are always set from GIT_NAME/GIT_EMAIL
   # (which have defaults in setup.sh IMPORT section)
   if [[ "${DEVBASE_GIT_AUTHOR}" != "$existing_name" ]] || [[ "${DEVBASE_GIT_EMAIL}" != "$existing_email" ]]; then
-    git config --global user.name "${DEVBASE_GIT_AUTHOR}"
-    git config --global user.email "${DEVBASE_GIT_EMAIL}"
+    devbase_git_config user.name "${DEVBASE_GIT_AUTHOR}" || return 1
+    devbase_git_config user.email "${DEVBASE_GIT_EMAIL}" || return 1
     echo "true"
   else
     echo "existing"
@@ -206,11 +208,8 @@ configure_git_proxy() {
 
   local proxy_url="http://${DEVBASE_PROXY_HOST}:${DEVBASE_PROXY_PORT}"
 
-  git config --global --unset-all http.proxy 2>/dev/null || true
-  git config --global --unset-all https.proxy 2>/dev/null || true
-
-  git config --global http.proxy "${proxy_url}"
-  git config --global https.proxy "${proxy_url}"
+  devbase_git_config --replace-all http.proxy "$proxy_url" || return 1
+  devbase_git_config --replace-all https.proxy "$proxy_url" || return 1
 
   if [[ -n "${DEVBASE_NO_PROXY_DOMAINS:-}" ]]; then
     IFS=',' read -ra NO_PROXY_ARRAY <<<"${DEVBASE_NO_PROXY_DOMAINS}"
@@ -226,7 +225,7 @@ configure_git_proxy() {
       fi
 
       # Set empty proxy for this domain pattern
-      git config --global "http.https://${domain}/.proxy" ""
+      devbase_git_config "http.https://${domain}/.proxy" "" || return 1
     done
   fi
 
@@ -247,8 +246,8 @@ configure_git_signing() {
 
   [[ ! -f "$git_signing_key" ]] && return 1
 
-  git config --global gpg.format ssh
-  git config --global user.signingkey "$git_signing_key"
+  devbase_git_config gpg.format ssh || return 1
+  devbase_git_config user.signingkey "$git_signing_key" || return 1
 
   local allowed_signers="${XDG_CONFIG_HOME:-$HOME/.config}/ssh/allowed_signers"
   mkdir -p "$(dirname "$allowed_signers")"
@@ -269,7 +268,7 @@ EOF
     echo "${DEVBASE_GIT_EMAIL} ${git_pub_signingkey}" >>"$allowed_signers"
   fi
 
-  git config --global gpg.ssh.allowedSignersFile "$allowed_signers"
+  devbase_git_config gpg.ssh.allowedSignersFile "$allowed_signers" || return 1
 
   return 0
 }
@@ -278,32 +277,40 @@ EOF
 # Params: $1 - "true" when configure_git_signing set up a DevBase key
 # Uses: show_progress (function)
 # Returns: 0 always
-# Side-effects: Writes or removes commit.gpgsign/tag.gpgsign in ~/.gitconfig
+# Side-effects: Writes or removes the managed commit/tag signing defaults
 configure_git_signing_policy() {
   local signing_configured="$1"
 
   if [[ "$signing_configured" == true ]]; then
     # Undo only a `false` that an earlier keyless run wrote; a user's own
     # opt-out has no marker and stays.
-    if [[ "$(git config --global --get devbase.signingDisabled 2>/dev/null)" == "true" ]]; then
-      git config --global --fixed-value --unset-all commit.gpgsign false 2>/dev/null || true
-      git config --global --fixed-value --unset-all tag.gpgsign false 2>/dev/null || true
-      git config --global --unset devbase.signingDisabled 2>/dev/null || true
-    fi
+    local git_dir="${XDG_CONFIG_HOME:-$HOME/.config}/git" config
+    for config in "$git_dir/"{devbase.conf,config,.gitconfig}; do
+      [[ -f "$config" && ! -L "$config" ]] || continue
+      [[ "$(git config --file "$config" --no-includes --get devbase.signingDisabled)" == true ]] || continue
+      if [[ "$config" == "$git_dir/devbase.conf" ]]; then
+        devbase_git_config commit.gpgsign true || return 1
+        devbase_git_config tag.gpgsign true || return 1
+      else
+        remove_git_config_value "$config" commit.gpgsign false || return 1
+        remove_git_config_value "$config" tag.gpgsign false || return 1
+      fi
+      remove_git_config_value "$config" devbase.signingDisabled true || return 1
+    done
     return 0
   fi
 
   # A personal signing key that still exists satisfies the template's requirement.
   local key
-  key=$(git config --global --get user.signingkey 2>/dev/null)
+  key=$(git config --global --includes --get user.signingkey 2>/dev/null)
   if [[ "$key" == key::* ]] || { [[ -n "$key" ]] && [[ -f "${key/#\~/$HOME}" ]]; }; then
     return 0
   fi
 
   # The shipped template turns signing on; with no key every commit would fail.
-  git config --global commit.gpgsign false
-  git config --global tag.gpgsign false
-  git config --global devbase.signingDisabled true
+  devbase_git_config commit.gpgsign false || return 1
+  devbase_git_config tag.gpgsign false || return 1
+  devbase_git_config devbase.signingDisabled true || return 1
   show_progress warning "Commit signing disabled: no signing key configured (set user.signingkey and commit.gpgsign=true, or rerun setup with an SSH key)"
   return 0
 }
@@ -318,17 +325,17 @@ configure_git() {
 
   show_progress info "Configuring Git..."
 
-  [[ ! -f "${HOME}/.gitconfig" ]] && touch "${HOME}/.gitconfig"
+  configure_git_includes || return 1
 
   local user_status
-  user_status=$(configure_git_user)
+  user_status=$(configure_git_user) || return 1
 
   local proxy_configured=false
   configure_git_proxy && proxy_configured=true
 
   local signing_configured=false
   configure_git_signing && signing_configured=true
-  configure_git_signing_policy "$signing_configured"
+  configure_git_signing_policy "$signing_configured" || return 1
 
   local msg="Git configured ("
   local details=()
@@ -336,7 +343,7 @@ configure_git() {
   [[ "$proxy_configured" == true ]] && details+=("proxy: enabled")
   if [[ "$signing_configured" == true ]]; then
     details+=("SSH signing: enabled")
-  elif [[ "$(git config --global --get commit.gpgsign 2>/dev/null)" == "false" ]]; then
+  elif [[ "$(git config --global --includes --get commit.gpgsign 2>/dev/null)" == "false" ]]; then
     details+=("signing: disabled, no key")
   fi
 

@@ -72,6 +72,29 @@ DEVBASE_REGISTRY_PORT="5000"
 
 NOTE: Configure `/etc/hosts` manually if you need custom host entries. Use hooks for automation.
 
+=== Global Git configuration
+
+DevBase writes its Git settings to `$XDG_CONFIG_HOME/git/devbase.conf`
+(normally `~/.config/git/devbase.conf`). Put personal overrides in
+`$XDG_CONFIG_HOME/git/user.conf`; DevBase never replaces that file. To edit
+it with Git, use `git config --file "${XDG_CONFIG_HOME:-$HOME/.config}/git/user.conf"`.
+
+The main XDG Git `config` reads `devbase.conf` first, then any existing
+settings in `config`, the migrated `.gitconfig` if present, and `user.conf`
+last. Existing values can therefore override new defaults, including the
+editor and proxy. To see which file supplies them, run
+`git config --show-origin --get core.editor` or
+`git config --show-origin --get http.proxy`.
+When `~/.gitconfig` can be moved safely, DevBase first saves
+a private copy under its backup directory and then moves the original to
+`$XDG_CONFIG_HOME/git/.gitconfig`. It leaves the original in place if the
+destination exists, the source is a symlink, or the source contains
+`include` or `includeIf` directives. These need manual review to avoid
+changing paths or introducing include cycles. On those installations Git
+can still prefer the original home file. DevBase also skips the move when
+`GIT_CONFIG_GLOBAL` is set; Git continues to use the explicitly selected
+configuration instead of the default global files.
+
 === Proxy Configuration
 
 When `DEVBASE_PROXY_HOST` and `DEVBASE_PROXY_PORT` are set, DevBase automatically:

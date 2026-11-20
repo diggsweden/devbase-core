@@ -186,11 +186,11 @@ _summary_git_config() {
 
 GIT CONFIGURATION
 =================
-  • Name: $(git config --global user.name 2>/dev/null || echo "not configured")
-  • Email: $(git config --global user.email 2>/dev/null || echo "not configured")
-  • Default Branch: $(git config --global init.defaultBranch 2>/dev/null || echo "not configured")
+  • Name: $(git config --global --includes --get user.name 2>/dev/null || echo "not configured")
+  • Email: $(git config --global --includes --get user.email 2>/dev/null || echo "not configured")
+  • Default Branch: $(git config --global --includes --get init.defaultBranch 2>/dev/null || echo "not configured")
   • Commit signing: $(git -C "$HOME" config --get commit.gpgsign 2>/dev/null || echo "not configured")
-  • SSH Sign: $(git config --global gpg.format 2>/dev/null || echo "not configured")
+  • SSH Sign: $(git config --global --includes --get gpg.format 2>/dev/null || echo "not configured")
 EOF
 }
 

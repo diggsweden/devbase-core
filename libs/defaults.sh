@@ -71,7 +71,7 @@ get_default_git_author() {
   fi
   if command -v git &>/dev/null; then
     local author
-    author=$(git config --global user.name 2>/dev/null || true)
+    author=$(git config --global --includes --get user.name 2>/dev/null || true)
     [[ -n "$author" ]] && printf "%s" "$author"
   fi
 }
@@ -86,7 +86,7 @@ get_default_git_email() {
   fi
   if command -v git &>/dev/null; then
     local email
-    email=$(git config --global user.email 2>/dev/null || true)
+    email=$(git config --global --includes --get user.email 2>/dev/null || true)
     [[ -n "$email" ]] && printf "%s" "$email"
   fi
 }

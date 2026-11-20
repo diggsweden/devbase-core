@@ -10,13 +10,15 @@ if [[ -z "${DEVBASE_ROOT:-}" ]]; then
 fi
 
 source "${DEVBASE_ROOT}/libs/install-context.sh"
+source "${DEVBASE_ROOT}/libs/git-config.sh"
 
-# Brief: Install custom certificates to system trust store and configure Git
+# Brief: Install custom certificates and collect Git trust domains
 # Params: None
 # Uses: _DEVBASE_CUSTOM_CERTS (global, optional), validate_custom_dir (function)
 # Returns: 0 always
 # Side-effects: Copies certs to system, updates trust store, configures Git
 install_certificates() {
+  _DEVBASE_GIT_CERT_DOMAINS=()
   validate_custom_dir "_DEVBASE_CUSTOM_CERTS" "Custom certificates directory" || return 0
   require_env _DEVBASE_CUSTOM_CERTS || return 1
 
@@ -64,7 +66,6 @@ install_certificates() {
   local already_exists=0
   local updated=0
   local skipped=$skipped
-  local domains_configured=0
 
   for cert in "${valid_certs[@]}"; do
 
@@ -98,9 +99,7 @@ install_certificates() {
       cert_domain="$cert_basename"
     fi
 
-    if configure_git_certificate "$cert_domain"; then
-      domains_configured=$((domains_configured + 1))
-    fi
+    [[ "$cert_domain" == *.* ]] && _DEVBASE_GIT_CERT_DOMAINS+=("$cert_domain")
   done
 
   # Only update system certificates if there were changes
@@ -119,7 +118,6 @@ install_certificates() {
     if [[ $already_exists -gt 0 ]]; then
       [[ -n "$msg" ]] && msg="${msg}, $already_exists unchanged" || msg="$already_exists unchanged"
     fi
-    [[ $domains_configured -gt 0 ]] && msg="${msg} (configured $domains_configured Git domain(s))"
     [[ $skipped -gt 0 ]] && msg="${msg} ($skipped invalid skipped)"
 
     show_progress success "$msg"
@@ -140,14 +138,21 @@ configure_git_certificate() {
   validate_not_empty "$cert_domain" "certificate domain" || return 1
   [[ ! "$cert_domain" =~ \. ]] && return 1
 
-  git config --global "http.https://${cert_domain}/.sslCAInfo" /etc/ssl/certs/ca-certificates.crt
+  devbase_git_config "http.https://${cert_domain}/.sslCAInfo" /etc/ssl/certs/ca-certificates.crt || return 1
 
   if [[ "$cert_domain" =~ ^[^.]+\.(.+)$ ]]; then
     local base_domain="${BASH_REMATCH[1]}"
-    git config --global "http.https://*.${base_domain}/.sslCAInfo" /etc/ssl/certs/ca-certificates.crt
+    devbase_git_config "http.https://*.${base_domain}/.sslCAInfo" /etc/ssl/certs/ca-certificates.crt || return 1
   fi
 
   return 0
+}
+
+configure_git_certificates() {
+  local domain
+  for domain in ${_DEVBASE_GIT_CERT_DOMAINS[@]+"${_DEVBASE_GIT_CERT_DOMAINS[@]}"}; do
+    configure_git_certificate "$domain" || return 1
+  done
 }
 
 # Brief: Update system certificate trust store

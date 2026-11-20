@@ -418,16 +418,22 @@ end
 function __devbase_theme_configure_git --description "Configure git delta settings"
     set -l theme_name $argv[1]
     set -l bat_theme (__devbase_theme_get_bat_theme $theme_name)
-    
-    git config --global delta.syntax-theme $bat_theme
+    set -l git_dir "$HOME/.config/git"
+    if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+        set git_dir "$XDG_CONFIG_HOME/git"
+    end
+    set -l managed "$git_dir/devbase.conf"
+    test -f "$managed"; and not test -L "$managed"; or return 0
+
+    git config --file "$managed" delta.syntax-theme $bat_theme
     if __devbase_theme_is_light $theme_name
         # Use delta's built-in light mode
-        git config --global delta.light "true"
-        git config --global --unset delta.dark 2>/dev/null
+        git config --file "$managed" delta.light "true"
+        git config --file "$managed" --unset delta.dark 2>/dev/null
     else
         # Use delta's built-in dark mode
-        git config --global delta.dark "true"
-        git config --global --unset delta.light 2>/dev/null
+        git config --file "$managed" delta.dark "true"
+        git config --file "$managed" --unset delta.light 2>/dev/null
     end
 end
 
