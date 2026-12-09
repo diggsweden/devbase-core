@@ -630,7 +630,7 @@ Which language packs do you want to install?
 Space=toggle, Enter=confirm
 ----
 
-All packs except rust are selected by default. Selection is saved to `preferences.yaml` for future updates.
+All packs except rust and codex are selected by default. Selection is saved to `preferences.yaml` for future updates.
 
 === Validation During Installation
 

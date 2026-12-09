@@ -734,6 +734,8 @@ install_mise_tools() {
   for pack in $DEVBASE_SELECTED_PACKS; do
     local tool=""
     case "$pack" in
+    ai) tool="opencode" ;;
+    codex) tool="codex" ;;
     node) tool="node" ;;
     python) tool="python" ;;
     go) tool="go" ;;
@@ -768,6 +770,8 @@ install_mise_tools() {
     show_progress info "  Install with: mise install aqua:starship/starship"
   fi
 
+  _install_nono_wrapper_profiles "$log_dir"
+
   # Show summary
   local total_tools
   total_tools=$(run_mise_from_home_dir list 2>/dev/null | wc -l)
@@ -779,6 +783,36 @@ install_mise_tools() {
   msg="${msg})"
   tui_blank_line
   show_progress success "$msg"
+}
+
+# Brief: Install bundled nono-wrapper profiles and pinned packs when the ai pack is active
+# Params: $1 = private log directory for diagnostics
+# Uses: DEVBASE_SELECTED_PACKS, run_mise_from_home_dir, show_progress, add_install_warning
+# Returns: 0 always (non-fatal; warns on failure so offline/sandboxed runs can continue)
+_install_nono_wrapper_profiles() {
+  local log_dir="$1"
+  [[ " ${DEVBASE_SELECTED_PACKS:-} " == *" ai "* || " ${DEVBASE_SELECTED_PACKS:-} " == *" codex "* ]] || return 0
+
+  if ! run_mise_from_home_dir which nono-wrapper &>/dev/null || ! run_mise_from_home_dir which nono &>/dev/null; then
+    return 0
+  fi
+
+  local profiles_log="${log_dir}/nono-wrapper-profiles.log"
+  (
+    umask 077
+    touch -- "$profiles_log"
+  ) || return 0
+
+  show_progress info "Installing nono-wrapper sandbox profiles..."
+  if run_mise_from_home_dir exec -- nono-wrapper install-profiles &>"$profiles_log"; then
+    show_progress success "Installed nono-wrapper sandbox profiles"
+  else
+    show_progress warning "Could not install nono-wrapper profiles automatically"
+    add_install_warning "nono-wrapper install-profiles failed; run 'nono-wrapper install-profiles' from a normal terminal"
+    add_install_warning "See log: $profiles_log"
+  fi
+
+  return 0
 }
 
 # Brief: Install mise and all development tools (main entry point)

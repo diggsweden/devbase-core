@@ -318,13 +318,26 @@ get_app_store_packages() {
 # Brief: Get selected mise entries without losing logical tool identity
 # Output: Lines of "logical_name|tool_key|version"
 _get_mise_entries() {
-  local yaml pack
+  local yaml pack raw name tool_key version
   yaml=$(_get_merged_packages) || return 1
   # A later successful pack must not hide a failed core or pack query.
-  _process_mise "$yaml" ".core.mise" || return 1
+  raw=$(_process_mise "$yaml" ".core.mise") || return 1
   for pack in $SELECTED_PACKS; do
-    _process_mise "$yaml" ".packs.${pack}.mise" || return 1
+    local pack_entries
+    pack_entries=$(_process_mise "$yaml" ".packs.${pack}.mise") || return 1
+    if [[ -n "$pack_entries" ]]; then
+      raw="${raw:+${raw}$'\n'}${pack_entries}"
+    fi
   done
+  # Deduplicate shared tools across packs (e.g., ai and codex both declare nono)
+  # so generated [tools] sections remain valid TOML.
+  local -A seen_keys=()
+  while IFS='|' read -r name tool_key version; do
+    [[ -z "$tool_key" ]] && continue
+    [[ -n "${seen_keys[$tool_key]:-}" ]] && continue
+    seen_keys["$tool_key"]=1
+    printf '%s|%s|%s\n' "$name" "$tool_key" "$version"
+  done <<<"$raw"
 }
 
 # Brief: Get mise installation specs from core + selected packs

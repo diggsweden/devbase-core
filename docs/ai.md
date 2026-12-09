@@ -6,9 +6,10 @@ SPDX-License-Identifier: CC0-1.0
 
 # AI tools through nono-wrapper
 
-Select the optional **ai** pack during DevBase setup. DevBase installs stable
-host OpenCode, Codex and nono versions through mise. It does not add the AI
-pack to the default selection.
+The **ai** pack is included in DevBase's default pack selection (you can
+deselect it during setup or with `devbase-reconfigure`). DevBase installs stable
+host OpenCode, nono, and nono-wrapper versions through mise. OpenAI Codex CLI is
+available in the separate optional **codex** pack (not installed by default).
 
 | Responsibility | Owner |
 | --- | --- |
@@ -20,10 +21,13 @@ pack to the default selection.
 ## Setup and launch
 
 DevBase installs [nono-wrapper](https://github.com/diggsweden/nono-wrapper)
-through Mise as part of the `ai` pack alongside `nono`, `opencode`, and
-`codex`. Install its profiles and signed packs once with
-`nono-wrapper install-profiles`. DevBase supplies the agent and wrapper
-binaries; nono-wrapper supplies their policy.
+through Mise as part of the `ai` pack alongside `nono` and `opencode` (and
+optionally `codex` when the `codex` pack is selected), and runs
+`nono-wrapper install-profiles` during installation to install its bundled
+profiles and pinned official packs. If setup ran offline or inside an existing
+sandbox, run `nono-wrapper install-profiles` from your normal terminal
+afterward. DevBase supplies the agent and wrapper binaries; nono-wrapper
+supplies their policy.
 
 After installation, run `nono-wrapper doctor opencode` and/or
 `nono-wrapper doctor codex` from your normal terminal. These check prerequisites

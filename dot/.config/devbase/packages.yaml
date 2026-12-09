@@ -223,9 +223,15 @@ core:
 # ==============================================================================
 packs:
   ai:
-    description: "(opencode / codex / nono sandbox)"
+    description: "(opencode / nono sandbox)"
     mise:
       opencode: {backend: "aqua:anomalyco/opencode", version: "v2.4.3", description: "AI coding agent (sandbox via nono-wrapper)", license: "MIT"} # renovate: datasource=github-releases depName=anomalyco/opencode
+      nono: {version: "0.82.0", description: "Kernel-enforced sandbox runtime", license: "Apache-2.0"} # renovate: datasource=github-releases depName=nolabs-ai/nono
+      nono-wrapper: {backend: "github:diggsweden/nono-wrapper", version: "v1.0.0-rc.1", description: "Sandboxed AI coding agent launcher", license: "EUPL-1.2 OR GPL-3.0-or-later"} # renovate: datasource=github-releases depName=diggsweden/nono-wrapper
+
+  codex:
+    description: "(OpenAI Codex CLI / nono sandbox)"
+    mise:
       codex: {backend: "aqua:openai/codex", version: "0.173.0", description: "OpenAI Codex CLI (sandbox via nono-wrapper)", license: "Apache-2.0"} # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
       nono: {version: "0.82.0", description: "Kernel-enforced sandbox runtime", license: "Apache-2.0"} # renovate: datasource=github-releases depName=nolabs-ai/nono
       nono-wrapper: {backend: "github:diggsweden/nono-wrapper", version: "v1.0.0-rc.1", description: "Sandboxed AI coding agent launcher", license: "EUPL-1.2 OR GPL-3.0-or-later"} # renovate: datasource=github-releases depName=diggsweden/nono-wrapper

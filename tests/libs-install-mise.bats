@@ -1086,6 +1086,73 @@ SCRIPT
   refute_output --partial 'trust --all'
 }
 
+@test "install_mise_tools installs nono-wrapper profiles when ai pack is selected" {
+  _setup_managed_mise_install
+  export DEVBASE_SELECTED_PACKS="ai"
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  get_core_runtimes() { :; }
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  run_mise_from_home_dir() {
+    printf '%s\n' "$*" >>"${TEST_DIR}/mise-calls"
+    case "$1" in
+      list) printf 'nono-wrapper 1.0.0-rc.1\n' ;;
+      *) return 0 ;;
+    esac
+  }
+
+  run install_mise_tools
+
+  assert_success
+  assert_output --partial 'Installed nono-wrapper sandbox profiles'
+  run cat "${TEST_DIR}/mise-calls"
+  assert_line 'which nono-wrapper'
+  assert_line 'which nono'
+  assert_line 'exec -- nono-wrapper install-profiles'
+}
+
+@test "install_mise_tools warns without failing when nono-wrapper install-profiles fails" {
+  _setup_managed_mise_install
+  export DEVBASE_SELECTED_PACKS="ai"
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  get_core_runtimes() { :; }
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  run_mise_from_home_dir() {
+    printf '%s\n' "$*" >>"${TEST_DIR}/mise-calls"
+    case "$1" in
+      list) printf 'nono-wrapper 1.0.0-rc.1\n' ;;
+      exec) printf 'profile registry unavailable\n' >&2; return 1 ;;
+      *) return 0 ;;
+    esac
+  }
+
+  run install_mise_tools
+
+  assert_success
+  assert_output --partial 'Could not install nono-wrapper profiles automatically'
+  assert_output --partial "nono-wrapper install-profiles failed; run 'nono-wrapper install-profiles' from a normal terminal"
+}
+
+@test "install_mise_tools skips nono-wrapper profiles when ai pack is not selected" {
+  _setup_managed_mise_install
+  export DEVBASE_SELECTED_PACKS="node"
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  get_core_runtimes() { printf 'node\n'; }
+  # shellcheck disable=SC2329 # Called indirectly by install_mise_tools.
+  run_mise_from_home_dir() {
+    printf '%s\n' "$*" >>"${TEST_DIR}/mise-calls"
+    case "$1" in
+      list) printf 'node 24.1.0\n' ;;
+      *) return 0 ;;
+    esac
+  }
+
+  run install_mise_tools
+
+  assert_success
+  run cat "${TEST_DIR}/mise-calls"
+  refute_output --partial 'nono-wrapper install-profiles'
+}
+
 @test "mise installation logs stay private and survive temporary cleanup" {
   _setup_managed_mise_install
   set -o pipefail

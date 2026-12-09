@@ -475,7 +475,7 @@ EOF
   run cat "${prefs_dir}/preferences.yaml"
   assert_output --partial "theme: gruvbox-dark"
   assert_output --partial "author: Original User"
-  assert_output --partial "packs: [java, node, python, go, ruby]"
+  assert_output --partial "packs: [ai, java, node, python, go, ruby]"
 }
 
 @test "interactive flow loads existing prefs as defaults then saves" {
