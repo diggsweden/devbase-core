@@ -154,7 +154,7 @@ SSH uses the first obtained value for most settings, so user config is loaded fi
 ----
 # Organization provides (in custom.config):
 Host github.com
-  ProxyCommand nc -X connect -x proxy.company.com:8080 %h %p
+  ProxyCommand nc -X connect -x proxy.company.example:8080 %h %p
 
 # You override (in user.config):
 Host github.com

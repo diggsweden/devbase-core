@@ -328,7 +328,7 @@ read -r -s sudo_password # Silent, unset immediately
 
 ```bash
 # Basic proxy (no auth)
-DEVBASE_PROXY_HOST="proxy.company.com"
+DEVBASE_PROXY_HOST="proxy.company.example"
 DEVBASE_PROXY_PORT="8080"
 
 # For authenticated proxy setup, see customization docs
@@ -540,8 +540,8 @@ DevBase automatically configures proxy environment variables from `DEVBASE_PROXY
 
 ```bash
 # These are set automatically during installation
-export HTTP_PROXY="http://proxy.company.com:8080"
-export HTTPS_PROXY="http://proxy.company.com:8080"
+export HTTP_PROXY="http://proxy.company.example:8080"
+export HTTPS_PROXY="http://proxy.company.example:8080"
 export NO_PROXY="localhost,127.0.0.1,*.internal"
 ```
 

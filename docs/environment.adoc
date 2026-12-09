@@ -83,11 +83,11 @@ For CI/automation, set these with `./setup.sh --non-interactive`. This mode uses
 
 | `GIT_EMAIL`
 | `$USER@$(hostname)`
-| Git user.email (e.g., "jane@example.com")
+| Git user.email (e.g., "project.maintainer@example.com")
 
 | `GIT_NAME`
 | `DevBase User`
-| Git user.name (e.g., "Jane Doe")
+| Git user.name (e.g., "Project Maintainer")
 
 | `DEVBASE_SSH_KEY_ACTION`
 | `keep` if a key exists, else `new`
@@ -157,7 +157,7 @@ Set in `devbase-custom-config/config/org.env` - affects installation behavior:
 
 | `DEVBASE_EMAIL_DOMAIN`
 | `@`
-| Pre-fill email domain (e.g., `@company.com`)
+| Pre-fill email domain (e.g., `@company.example`)
 
 | `DEVBASE_NO_PROXY_DOMAINS`
 | `localhost,127.0.0.1`
@@ -225,7 +225,7 @@ Set in `devbase-custom-config/config/org.env` - affects installation behavior:
 
 | `DEVBASE_EXTRA_FORGES`
 | _(none)_
-| Comma-separated list of extra code-forge hostnames to create under `~/development/` (e.g. `gitlab.mycompany.com,gitea.example.org`). The built-in forges (`gitlab.com`, `github.com`, `bitbucket.org`, `codeberg.org`, `code.europa.eu`) are always created.
+| Comma-separated list of extra code-forge hostnames to create under `~/development/` (e.g. `gitlab.company.example,gitea.example.org`). The built-in forges (`gitlab.com`, `github.com`, `bitbucket.org`, `codeberg.org`, `code.europa.eu`) are always created.
 |===
 
 These inputs configure installation; supported client settings are also written to generated configuration or exported under their native names in Fish.

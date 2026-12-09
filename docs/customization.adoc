@@ -43,13 +43,14 @@ devbase-custom-config/
 
 [source,bash]
 ----
-# Method 1: Auto-detect sibling directory
+# Method 1: Explicit path
 cd devbase-core
-./setup.sh  # Finds ../devbase-custom-config/
-
-# Method 2: Explicit path
 export DEVBASE_CUSTOM_DIR=/path/to/custom
 ./setup.sh
+
+# Method 2: Optional discovery of an adjacent custom-config directory
+unset DEVBASE_CUSTOM_DIR
+./setup.sh  # Finds ../devbase-custom-config/
 ----
 
 == Organization Variables (config/org.env)
@@ -58,15 +59,15 @@ export DEVBASE_CUSTOM_DIR=/path/to/custom
 [source,bash]
 ----
 # Email domain (pre-fills during installation)
-DEVBASE_EMAIL_DOMAIN="@company.com"
+DEVBASE_EMAIL_DOMAIN="@company.example"
 
 # Network - Proxy configuration
-DEVBASE_PROXY_HOST="proxy.company.com"
+DEVBASE_PROXY_HOST="proxy.company.example"
 DEVBASE_PROXY_PORT="8080"
-DEVBASE_NO_PROXY_DOMAINS="*.company.com,localhost"
+DEVBASE_NO_PROXY_DOMAINS="*.company.example,localhost"
 
 # Container registry (optional)
-DEVBASE_REGISTRY_HOST="registry.company.com"
+DEVBASE_REGISTRY_HOST="registry.company.example"
 DEVBASE_REGISTRY_PORT="5000"
 ----
 
@@ -251,21 +252,21 @@ Provide organization SSH hosts in `devbase-custom-config/ssh/custom.config`:
 # Organization SSH Configuration
 
 Host github.com
-  ProxyCommand nc -X connect -x proxy.company.com:8080 %h %p
+  ProxyCommand nc -X connect -x proxy.company.example:8080 %h %p
 
-Host gitlab.internal.company.com
-  HostName gitlab.internal.company.com
+Host gitlab.internal.company.example
+  HostName gitlab.internal.company.example
   IdentityFile ~/.ssh/id_ed25519_devbase
   ProxyCommand none
 
-Host *.internal.company.com
+Host *.internal.company.example
   ProxyCommand none
 ----
 
 **Best practices:**
 
 - Only include hosts users actually need
-- Use wildcards for patterns (e.g., `*.company.com`)
+- Use wildcards for patterns (e.g., `*.company.example`)
 - Keep minimal - users need flexibility
 - Users can override these settings in their personal `user.config`
 
@@ -834,7 +835,7 @@ Runs **before** main installation starts.
 ----
 #!/usr/bin/env bash
 # Check for required network access
-if ! curl -s https://internal.company.com > /dev/null; then
+if ! curl -s https://internal.company.example > /dev/null; then
   echo "ERROR: Cannot reach internal network"
   exit 1
 fi
@@ -880,13 +881,12 @@ set -uo pipefail
 # - Use 'return' not 'exit' in functions
 # - Only modify: PASSED_CHECKS, FAILED_CHECKS, WARNING_CHECKS, TOTAL_CHECKS
 
-# Load base verification library
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -n "${DEVBASE_ROOT:-}" ]]; then
-  VERIFY_LIB="${DEVBASE_ROOT}/verify/verify-base-lib.sh"
-else
-  VERIFY_LIB="${SCRIPT_DIR}/../../devbase-core/verify/verify-base-lib.sh"
+# Load the library from the checkout selected by the caller.
+if [[ -z "${DEVBASE_ROOT:-}" ]]; then
+  echo "Error: set DEVBASE_ROOT to the devbase-core checkout"
+  return 1
 fi
+VERIFY_LIB="${DEVBASE_ROOT}/verify/verify-base-lib.sh"
 
 if [[ -f "$VERIFY_LIB" ]]; then
   source "$VERIFY_LIB"
@@ -900,7 +900,7 @@ check_proxy_configuration() {
   print_header "Organization Proxy Configuration"
   
   local npm_proxy=$(npm config get proxy 2>/dev/null)
-  if [[ "$npm_proxy" == *"company.com"* ]]; then
+  if [[ "$npm_proxy" == *"company.example"* ]]; then
     print_check "pass" "NPM proxy: $npm_proxy"
   else
     print_check "fail" "NPM proxy not configured for organization"
@@ -954,11 +954,11 @@ chmod +x devbase-custom-config/verification/verify-custom.sh
 
 === Running Verification
 
-After installation, run:
+After installation, run from the selected devbase-core checkout:
 
 [source,bash]
 ----
-./verify/verify-install-check.sh
+DEVBASE_ROOT="$PWD" ./verify/verify-install-check.sh
 ----
 
 The main verification script will automatically discover and run your custom verification if it exists at `devbase-custom-config/verification/verify-custom.sh`.

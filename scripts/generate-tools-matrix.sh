@@ -30,7 +30,14 @@ tool_url() {
   aqua:*/*/*) printf 'https://github.com/%s' "$(cut -d: -f2 <<<"$backend" | cut -d/ -f1,2)" ;;
   aqua:* | github:*) printf 'https://github.com/%s' "${backend#*:}" ;;
   gitlab:*) printf 'https://gitlab.com/%s' "${backend#*:}" ;;
-  forgejo:*) printf 'https://codeberg.org/%s' "${backend#*:}" ;;
+  forgejo:*)
+    local repository="${backend#*:}" origin="https://codeberg.org"
+    if [[ "$backend" =~ [\[,]api_url=([^],]+) ]]; then
+      origin="${BASH_REMATCH[1]%/}"
+      origin="${origin%/api/v1}"
+    fi
+    printf '%s/%s' "$origin" "${repository%%\[*}"
+    ;;
   go:*) printf 'https://pkg.go.dev/%s' "${backend#*:}" ;;
   esac
   [[ -n "$backend" ]] && return 0
@@ -76,14 +83,11 @@ emit_rows() {
       url=$(tool_url "$kind" "$name" "$backend")
       local shown="$name"
       [[ -n "$url" ]] && shown="link:${url}[${name}]"
-      local notes=()
-      [[ "$theme" == true ]] && notes+=("theme")
-      [[ "$tags" == *@skip-wsl* ]] && notes+=("not on WSL")
-      [[ "$tags" == *@optional* ]] && notes+=("optional")
-      printf '|%s\n|%s\n|%s\n|%s\n|%s\n\n' "$shown" "$description" "$(install_method "$kind" "$backend" "$installer" "$options")" "${license:-}" "$(
-        IFS=,
-        printf '%s' "${notes[*]}"
-      )"
+      local notes=""
+      [[ "$theme" == true ]] && notes="theme"
+      [[ "$tags" == *@skip-wsl* ]] && notes="${notes:+${notes},}not on WSL"
+      [[ "$tags" == *@optional* ]] && notes="${notes:+${notes},}optional"
+      printf '|%s\n|%s\n|%s\n|%s\n|%s\n\n' "$shown" "$description" "$(install_method "$kind" "$backend" "$installer" "$options")" "${license:-}" "$notes"
     done
 }
 

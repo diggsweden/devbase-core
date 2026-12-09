@@ -23,63 +23,63 @@ teardown() {
 }
 
 @test "_generate_default_email_from_name converts name to email" {
-  run --separate-stderr _generate_default_email_from_name 'John Doe' '@example.com'
+  run --separate-stderr _generate_default_email_from_name 'Project Maintainer' '@example.com'
 
   assert_success
-  assert_output "john.doe@example.com"
+  assert_output "project.maintainer@example.com"
 }
 
 @test "_generate_default_email_from_name converts uppercase to lowercase" {
-  run --separate-stderr _generate_default_email_from_name 'JANE SMITH' '@example.com'
+  run --separate-stderr _generate_default_email_from_name 'RELEASE REVIEWER' '@example.com'
 
   assert_success
-  assert_output "jane.smith@example.com"
+  assert_output "release.reviewer@example.com"
 }
 
 @test "_generate_default_email_from_name replaces spaces with dots" {
-  run --separate-stderr _generate_default_email_from_name 'Alice Bob Carol' '@example.com'
+  run --separate-stderr _generate_default_email_from_name 'Release Policy Reviewer' '@example.com'
 
   assert_success
-  assert_output "alice.bob.carol@example.com"
+  assert_output "release.policy.reviewer@example.com"
 }
 
 @test "_generate_default_email_from_name returns empty when no domain" {
-  run --separate-stderr _generate_default_email_from_name 'John Doe' ''
+  run --separate-stderr _generate_default_email_from_name 'Project Maintainer' ''
 
   assert_success
   assert_output ""
 }
 
 @test "_generate_default_email_from_name removes non-alphanumeric characters" {
-  run --separate-stderr _generate_default_email_from_name 'John-Doe#123' '@example.com'
+  run --separate-stderr _generate_default_email_from_name 'Project-Maintainer#123' '@example.com'
 
   assert_success
   # Should only have letters and dots
-  assert_output "johndoe@example.com"
+  assert_output "projectmaintainer@example.com"
 }
 
 @test "_append_domain_if_needed appends domain when missing @" {
-  email='john.doe'
+  email='project.maintainer'
   _append_domain_if_needed email '@example.com' >/dev/null 2>&1
-  assert_equal "$email" "john.doe@example.com"
+  assert_equal "$email" "project.maintainer@example.com"
 }
 
 @test "_append_domain_if_needed doesn't append when @ already present" {
-  email='john.doe@otherdomain.com'
+  email='project.maintainer@other.example'
   _append_domain_if_needed email '@example.com' >/dev/null 2>&1
-  assert_equal "$email" "john.doe@otherdomain.com"
+  assert_equal "$email" "project.maintainer@other.example"
 }
 
 @test "_append_domain_if_needed skips when domain is empty" {
-  email='john.doe'
+  email='project.maintainer'
   _append_domain_if_needed email '' >/dev/null 2>&1
-  assert_equal "$email" "john.doe"
+  assert_equal "$email" "project.maintainer"
 }
 
 @test "_append_domain_if_needed skips when domain is just @" {
-  email='john.doe'
+  email='project.maintainer'
   _append_domain_if_needed email '@' >/dev/null 2>&1
-  assert_equal "$email" "john.doe"
+  assert_equal "$email" "project.maintainer"
 }
 
 # Helper to create a test preferences file

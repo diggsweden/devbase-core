@@ -189,7 +189,7 @@ collect_git_configuration() {
     if [[ "$git_name" =~ $name_pattern ]]; then
       break
     fi
-    _wt_msgbox "Validation Error" "Please enter firstname and lastname separated by a space.\n\nExample: John Doe"
+    _wt_msgbox "Validation Error" "Please enter firstname and lastname separated by a space.\n\nExample format: Project Maintainer"
   done
   export DEVBASE_GIT_AUTHOR="$git_name"
 

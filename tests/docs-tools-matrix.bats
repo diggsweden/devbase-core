@@ -19,6 +19,8 @@ setup() {
   local generated="${BATS_TEST_TMPDIR}/tools-matrix.adoc"
   run "${DEVBASE_ROOT}/scripts/generate-tools-matrix.sh" "$generated"
   assert_success
+  run grep -Fx '|link:https://codefloe.com/itiquette/gommitlint[gommitlint]' "$generated"
+  assert_success
   run diff -u "${DEVBASE_ROOT}/docs/tools-matrix.adoc" "$generated"
   assert_success
 }
