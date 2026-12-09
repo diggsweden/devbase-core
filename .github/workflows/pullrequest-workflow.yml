@@ -17,7 +17,7 @@ concurrency:
 jobs:
   pr-checks:
     name: Quality checks
-    uses: diggsweden/forge-ci/.github/workflows/pullrequest-orchestrator.yml@57d6b118e4fcabe1313c6243b3e0ca2bb3461765 # v0.96.0
+    uses: diggsweden/forge-ci/.github/workflows/pullrequest-orchestrator.yml@9ea1e2442619cf55ad54b594a2661a4b80c57582 # v0.96.4
     permissions:
       actions: read
       contents: read
@@ -28,7 +28,7 @@ jobs:
     with:
       # The lint image, pinned by digest: the plan job refuses a tag.
       nanolinter-image: ghcr.io/itiquette/nanolinter:v0.94.20-core@sha256:d7698baa73106d3feb215e0d4f8aed8c974769cf3a4c5c5b7e5e7cd8d3bd81c6
-      runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:6a69fa83a90a99924282d26f1b9d95d35155517c2469dd17ce4edf5e34aae087 # v0.96.0
+      runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:a76ffe677601fcd1c9ff5efca146e141b5394ffe33de7d316f5e6fd1a773b23b # v0.96.4
       # Lint findings fail the pull request, as the lint job did before.
       # Dependency advisories are reported and do not fail it: the scan
       # covers every dependency, not only the ones a pull request changes.

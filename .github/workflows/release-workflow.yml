@@ -19,7 +19,7 @@ permissions:
   contents: read
 jobs:
   release:
-    uses: diggsweden/forge-ci/.github/workflows/release-orchestrator.yml@57d6b118e4fcabe1313c6243b3e0ca2bb3461765 # v0.96.0
+    uses: diggsweden/forge-ci/.github/workflows/release-orchestrator.yml@9ea1e2442619cf55ad54b594a2661a4b80c57582 # v0.96.4
     permissions:
       contents: write
       packages: write
@@ -34,13 +34,12 @@ jobs:
       RELEASE_GPG_PUBLIC_KEY: ${{ secrets.RELEASE_GPG_PUBLIC_KEY }}
       CODE_SCANNING_TOKEN: ${{ secrets.CODE_SCANNING_TOKEN }}
     with:
-      branch: main
       # Beta and release-candidate requests are released as before.
       release-policy: stable-prerelease
       # Skip version bump (no version files to update)
       changelog-skip-version-bump: true
       # Require request-signer public keys listed in .forge-ci/allowed_signers.
       release-require-allowlisted-signer: true
-      runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:6a69fa83a90a99924282d26f1b9d95d35155517c2469dd17ce4edf5e34aae087 # v0.96.0
-      canonical-builder-image: ghcr.io/diggsweden/forge-ci-runtime-go-1.27@sha256:48ebbbbd0eda8fd2af327bed27eaf81b6d6612db8856ae28a147499e7c74b4c8 # v0.96.0
-      runtime-image-full: ghcr.io/diggsweden/forge-ci-runtime@sha256:24fc0616c6a74d71273a9f65a5d287a5755eca2982dc6ee1c33dae955001bb4f # v0.96.0
+      runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:a76ffe677601fcd1c9ff5efca146e141b5394ffe33de7d316f5e6fd1a773b23b # v0.96.4
+      canonical-builder-image: ghcr.io/diggsweden/forge-ci-runtime-go-1.27@sha256:666d5081ff6de197fdf9ca4fc316a849ec22b5f9823833dc271de8a61cad8b09 # v0.96.4
+      runtime-image-full: ghcr.io/diggsweden/forge-ci-runtime@sha256:9cfbbc60fc9037597afa1a5160f1114c3ddec8139ec6845e597cc1cedf56d5e4 # v0.96.4
