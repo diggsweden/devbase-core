@@ -613,6 +613,7 @@ _check_pack_defaults() {
   _gum_section() { :; }
   _gum_warning() { :; }
   _gum_choose_multi() { printf '%s\n' "$1" >"$TEST_DIR/preselected"; }
+  _wt_infobox() { :; }
   _wt_checklist() {
     shift 2
     while (($#)); do

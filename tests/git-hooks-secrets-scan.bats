@@ -112,7 +112,7 @@ useDefault = true'
 }
 
 @test "real scanner uses project rules and rejects dangling config paths" {
-  command -v gitleaks
+  command -v gitleaks >/dev/null || skip "gitleaks not available"
   unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
   mkdir "$TEST_DIR/empty-templates"
