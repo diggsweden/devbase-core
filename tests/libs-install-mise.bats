@@ -1095,7 +1095,7 @@ SCRIPT
   run_mise_from_home_dir() {
     printf '%s\n' "$*" >>"${TEST_DIR}/mise-calls"
     case "$1" in
-      list) printf 'nono-wrapper 1.0.0-rc.1\n' ;;
+      list) printf 'nono-wrapper 1.0.0-rc.3\n' ;;
       *) return 0 ;;
     esac
   }
@@ -1119,7 +1119,7 @@ SCRIPT
   run_mise_from_home_dir() {
     printf '%s\n' "$*" >>"${TEST_DIR}/mise-calls"
     case "$1" in
-      list) printf 'nono-wrapper 1.0.0-rc.1\n' ;;
+      list) printf 'nono-wrapper 1.0.0-rc.3\n' ;;
       exec) printf 'profile registry unavailable\n' >&2; return 1 ;;
       *) return 0 ;;
     esac

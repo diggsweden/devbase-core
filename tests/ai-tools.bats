@@ -36,7 +36,7 @@ teardown() {
   generate_mise_config "$TEST_DIR/ai-only.toml"
   run yq -p=toml -o=yaml -r '.tools."aqua:anomalyco/opencode", .tools.nono, .tools."github:diggsweden/nono-wrapper", .tools."aqua:openai/codex" // "absent"' "$TEST_DIR/ai-only.toml"
   assert_success
-  assert_output $'v2.4.3\n0.82.0\nv1.0.0-rc.1\nabsent'
+  assert_output $'v2.4.3\n0.82.0\nv1.0.0-rc.3\nabsent'
   run yq -p=toml -o=yaml -r '.wrappers.opencode.command, .wrappers.codex // "absent"' "$TEST_DIR/ai-only.toml"
   assert_success
   assert_output $'nono-wrapper\nabsent'
@@ -45,7 +45,7 @@ teardown() {
   generate_mise_config "$TEST_DIR/config.toml"
   run yq -p=toml -o=yaml -r '.tools."aqua:anomalyco/opencode", .tools."aqua:openai/codex", .tools.nono, .tools."github:diggsweden/nono-wrapper"' "$TEST_DIR/config.toml"
   assert_success
-  assert_output $'v2.4.3\n0.173.0\n0.82.0\nv1.0.0-rc.1'
+  assert_output $'v2.4.3\n0.173.0\n0.82.0\nv1.0.0-rc.3'
   local agent
   for agent in opencode codex; do
     run yq -p=toml -o=yaml -r ".wrappers.$agent.command, .wrappers.$agent.args[0]" "$TEST_DIR/config.toml"
