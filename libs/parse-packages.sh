@@ -492,6 +492,7 @@ jobs = 6
 yes = true
 http_timeout = "90s"
 minimum_release_age = "7d"
+minimum_release_age_excludes = ["github:diggsweden/nono-wrapper"]
 paranoid = true
 
 [env]

@@ -34,6 +34,10 @@ http_timeout = "90s"
 # Refuse to install a tool version published less than 7 days ago, so
 # `mise upgrade` cannot outrun the Renovate policy behind packages.yaml.
 minimum_release_age = "7d"
+# First-party Digg releases are exempt from the third-party release quarantine.
+minimum_release_age_excludes = [
+  "github:diggsweden/nono-wrapper",
+]
 
 # Strict supply-chain checks (checksum/signature/attestation verification).
 # Only honoured in the global config - mise ignores `paranoid` in project

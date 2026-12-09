@@ -40,6 +40,9 @@ teardown() {
   run yq -p=toml -o=yaml -r '.wrappers.opencode.command, .wrappers.codex // "absent"' "$TEST_DIR/ai-only.toml"
   assert_success
   assert_output $'nono-wrapper\nabsent'
+  run yq -p=toml -o=yaml -r '.settings.minimum_release_age_excludes[]' "$TEST_DIR/ai-only.toml"
+  assert_success
+  assert_line 'github:diggsweden/nono-wrapper'
 
   SELECTED_PACKS="ai codex"
   generate_mise_config "$TEST_DIR/config.toml"
