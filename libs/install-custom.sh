@@ -327,7 +327,7 @@ DESKTOP_EOF
 # Brief: Install OpenShift CLI (oc) and kubectl from official mirror
 # Params: None
 # Uses: _DEVBASE_TEMP, XDG_BIN_HOME, TOOL_VERSIONS, validate_var_set, command_exists, show_progress, retry_command, download_file (globals/functions)
-# Returns: 0 always (prints warnings on failure)
+# Returns: Non-zero on extraction, version validation or installation failure
 # Side-effects: Downloads and extracts oc/kubectl to XDG_BIN_HOME
 install_oc_kubectl() {
   validate_var_set "_DEVBASE_TEMP" || return 1
@@ -337,12 +337,7 @@ install_oc_kubectl() {
     return 0
   fi
 
-  if command_exists oc && command_exists kubectl; then
-    show_progress success "OpenShift CLI (oc) and kubectl already installed"
-    return 0
-  fi
-
-  show_progress info "Installing OpenShift CLI (oc) and kubectl..."
+  show_progress info "Checking OpenShift CLI (oc) and kubectl bundle..."
   local oc_version="${TOOL_VERSIONS[oc]}"
   local oc_url="${DEVBASE_URL_OCP_MIRROR}/${oc_version}/openshift-client-linux.tar.gz"
   local oc_tar="${_DEVBASE_TEMP}/openshift-client.tar.gz"
@@ -356,19 +351,20 @@ install_oc_kubectl() {
 
   # OpenShift mirror can be slow, use 60s timeout (default is 30s)
   if download_file "$oc_url" "$oc_tar" "" "$expected_checksum" "" "60"; then
-    tui_run_cmd "Extracting OpenShift CLI" tar -C "${_DEVBASE_TEMP}" -xzf "$oc_tar"
-
-    if [[ -f "${_DEVBASE_TEMP}/oc" ]]; then
-      mv -f "${_DEVBASE_TEMP}/oc" "${XDG_BIN_HOME}/oc"
-      chmod +x "${XDG_BIN_HOME}/oc"
-      show_progress success "OpenShift CLI (oc) installed"
+    local bundle_dir
+    bundle_dir=$(mktemp -d "${_DEVBASE_TEMP}/oc-bundle.XXXXXX") || return 1
+    if ! tui_run_cmd "Extracting OpenShift CLI" tar -C "$bundle_dir" -xzf "$oc_tar"; then
+      rm -rf "$bundle_dir"
+      return 1
     fi
-
-    if [[ -f "${_DEVBASE_TEMP}/kubectl" ]]; then
-      mv -f "${_DEVBASE_TEMP}/kubectl" "${XDG_BIN_HOME}/kubectl"
-      chmod +x "${XDG_BIN_HOME}/kubectl"
-      show_progress success "kubectl installed"
-    fi
+    local tool
+    for tool in oc kubectl; do
+      _install_oc_bundle_tool "$tool" "$bundle_dir/$tool" || {
+        rm -rf "$bundle_dir"
+        return 1
+      }
+    done
+    rm -rf "$bundle_dir"
   else
     # Check if failure was due to checksum mismatch (security issue) vs download failure
     if [[ -n "$expected_checksum" ]] && [[ ! -f "$oc_tar" ]]; then
@@ -379,6 +375,102 @@ install_oc_kubectl() {
       add_install_warning "OpenShift CLI download failed - skipping"
     fi
   fi
+}
+
+# Compare the bundled clients independently: their version numbers differ.
+# Client-only probes never connect to a configured cluster.
+_install_oc_bundle_tool() {
+  local tool="$1" candidate="$2" installed_version candidate_version
+  if [[ ! -x "$candidate" ]]; then
+    add_install_warning "$tool missing or not executable in OpenShift bundle"
+    return 1
+  fi
+  candidate_version=$(_oc_client_version "$candidate") || {
+    add_install_warning "Could not determine bundled $tool version"
+    return 1
+  }
+  if command_exists "$tool"; then
+    installed_version=$(_oc_client_version "$tool") || {
+      add_install_warning "Could not determine installed $tool version; preserving it"
+      return 0
+    }
+    if ! _oc_version_is_newer "$candidate_version" "$installed_version"; then
+      show_progress success "$tool $installed_version already installed (bundle: $candidate_version)"
+      return 0
+    fi
+  fi
+  mv -f "$candidate" "${XDG_BIN_HOME}/$tool" || return 1
+  chmod +x "${XDG_BIN_HOME}/$tool" || return 1
+  show_progress success "$tool $candidate_version installed"
+}
+
+_oc_client_version() {
+  local output version identifier core prerelease
+  output=$("$1" version --client 2>/dev/null) || return 1
+  # kubectl <=1.27 printed version.Info rather than the short version by default.
+  output=$(sed -E 's/^Client Version: version\.Info\{.*GitVersion:"([^"]+)".*\}$/Client Version: \1/' <<<"$output")
+  version=$(sed -nE 's/^Client Version:[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?)[[:space:]]*$/\1/p' <<<"$output")
+  [[ -n "$version" && "$version" != *$'\n'* ]] || return 1
+  core="${version%%+*}"
+  prerelease=""
+  if [[ "$core" == *-* ]]; then
+    prerelease="${core#*-}"
+    core="${core%%-*}"
+  fi
+  local -a identifiers
+  IFS=. read -r -a identifiers <<<"${core}${prerelease:+.$prerelease}"
+  for identifier in "${identifiers[@]}"; do
+    # SemVer forbids leading zeroes in numeric core/prerelease identifiers.
+    [[ "$identifier" =~ ^0[0-9]+$ ]] && return 1
+  done
+  printf '%s\n' "$version"
+}
+
+# Compare SemVer precedence without treating prerelease identifiers as filenames.
+# Build metadata is ignored; numeric identifiers precede nonnumeric identifiers.
+_oc_version_is_newer() {
+  local candidate="${1%%+*}" installed="${2%%+*}" LC_ALL=C
+  local candidate_core="${candidate%%-*}" installed_core="${installed%%-*}"
+  local -a left right
+  local i a b
+  IFS=. read -r -a left <<<"$candidate_core"
+  IFS=. read -r -a right <<<"$installed_core"
+  for i in 0 1 2; do
+    a="${left[i]}" b="${right[i]}"
+    # Compare decimal strings without shell integer overflow.
+    if [[ ${#a} != "${#b}" ]]; then
+      ((${#a} > ${#b}))
+      return
+    fi
+    if [[ "$a" != "$b" ]]; then
+      [[ "$a" > "$b" ]]
+      return
+    fi
+  done
+  if [[ "$candidate" == "$candidate_core" ]]; then
+    [[ "$installed" != "$installed_core" ]]
+    return
+  fi
+  [[ "$installed" != "$installed_core" ]] || return 1
+  IFS=. read -r -a left <<<"${candidate#*-}"
+  IFS=. read -r -a right <<<"${installed#*-}"
+  for ((i = 0; i < ${#left[@]} && i < ${#right[@]}; i++)); do
+    a="${left[i]}" b="${right[i]}"
+    [[ "$a" != "$b" ]] || continue
+    if [[ "$a" =~ ^[0-9]+$ && "$b" =~ ^[0-9]+$ ]]; then
+      if [[ ${#a} != "${#b}" ]]; then
+        ((${#a} > ${#b}))
+        return
+      fi
+    elif [[ "$a" =~ ^[0-9]+$ ]]; then
+      return 1
+    elif [[ "$b" =~ ^[0-9]+$ ]]; then
+      return 0
+    fi
+    [[ "$a" > "$b" ]]
+    return
+  done
+  ((${#left[@]} > ${#right[@]}))
 }
 
 # Brief: Install DBeaver Community Edition database tool

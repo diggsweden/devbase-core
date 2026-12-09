@@ -258,7 +258,12 @@ Fish is the interactive shell; Bash stays the login shell and hands over to Fish
   `~/.config/containers/systemd/`.
 - **Registries**: `~/.config/containers/registries.conf` is written from the organization configuration when a registry
   mirror is set.
-- **kubectl and oc** come from the OpenShift mirror, with completions.
+- **kubectl and oc** come from the configured OpenShift bundle, with completions.
+  Rerunning setup checks both client versions and installs missing or newer
+  bundled clients, preserving equal or newer installed versions. Unrecognized
+  installed versions are preserved with a warning. The bundle is downloaded to
+  inspect both versions; this does not contact your cluster or guarantee that
+  its Kubernetes version matches the client.
 - **k9s**: skin follows the DevBase theme and reloads live (`ui.reactive`), the GitHub version check is off, the shell pod
   image is fully qualified for mirrors. `Ctrl+s`, `Ctrl+g` and `Ctrl+b` are swallowed by Zellij's default preset.
 - **k3s** (optional) and **MicroK8s** are installed but disabled: `sudo systemctl enable --now k3s` or

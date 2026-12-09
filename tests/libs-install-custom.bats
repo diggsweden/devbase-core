@@ -216,6 +216,7 @@ FISH
   source "${DEVBASE_ROOT}/libs/install-custom.sh"
   
   # Override command_exists to return false for jq
+  # shellcheck disable=SC2329 # Invoked indirectly by get_vscode_checksum
   command_exists() {
     [[ "$1" != "jq" ]]
   }
@@ -818,6 +819,125 @@ _capture_download_args() {
 
   assert_output --partial "ARGS:"
   assert_output --partial "deadbeefoc"
+}
+
+_mock_oc_client() {
+  printf '#!/bin/sh\n[ "$*" = "version --client" ] || exit 1\nprintf "Client Version: %s\\n"\n' "$2" >"$1"
+  chmod +x "$1"
+}
+
+@test "OpenShift bundle upgrades both existing clients and preserves newer clients on rerun" {
+  source "${DEVBASE_ROOT}/libs/install-custom.sh"
+  export XDG_BIN_HOME="$TEST_DIR/bin" _DEVBASE_TEMP="$TEST_DIR/tmp"
+  mkdir -p "$XDG_BIN_HOME" "$_DEVBASE_TEMP" "$TEST_DIR/bundle"
+  export PATH="$XDG_BIN_HOME:$PATH"
+  # shellcheck disable=SC2154 # TOOL_VERSIONS is associative, declared in install-custom.sh
+  TOOL_VERSIONS[oc]='4.22.18'
+  _mock_oc_client "$XDG_BIN_HOME/oc" '4.20.1'
+  _mock_oc_client "$XDG_BIN_HOME/kubectl" 'v1.33.1'
+  _mock_oc_client "$TEST_DIR/bundle/oc" '4.22.18'
+  _mock_oc_client "$TEST_DIR/bundle/kubectl" 'v1.35.1'
+  tar -czf "$TEST_DIR/bundle.tar.gz" -C "$TEST_DIR/bundle" oc kubectl
+  # shellcheck disable=SC2329 # Invoked indirectly by install_oc_kubectl
+  get_oc_checksum() { echo test-checksum; }
+  # shellcheck disable=SC2329 # Invoked indirectly by install_oc_kubectl
+  download_file() { cp "$TEST_DIR/bundle.tar.gz" "$2"; }
+  # shellcheck disable=SC2329 # Invoked indirectly by install_oc_kubectl
+  tui_run_cmd() { shift; "$@"; }
+
+  run install_oc_kubectl
+  assert_success
+  assert_equal "$(_oc_client_version "$XDG_BIN_HOME/oc")" '4.22.18'
+  assert_equal "$(_oc_client_version "$XDG_BIN_HOME/kubectl")" '1.35.1'
+
+  _mock_oc_client "$XDG_BIN_HOME/kubectl" 'v1.36.0'
+  run install_oc_kubectl
+  assert_success
+  assert_output --partial 'oc 4.22.18 already installed'
+  assert_output --partial 'kubectl 1.36.0 already installed'
+  assert_equal "$(_oc_client_version "$XDG_BIN_HOME/kubectl")" '1.36.0'
+}
+
+@test "OpenShift client updates handle prereleases and vendor build metadata" {
+  source "${DEVBASE_ROOT}/libs/install-custom.sh"
+  export XDG_BIN_HOME="$TEST_DIR/bin"
+  mkdir -p "$XDG_BIN_HOME" "$TEST_DIR/bundle"
+  export PATH="$XDG_BIN_HOME:$PATH"
+  # shellcheck disable=SC2329 # Invoked indirectly by _install_oc_bundle_tool
+  command_exists() { [[ -x "$XDG_BIN_HOME/$1" ]]; }
+  local installed candidate expected
+  while read -r installed candidate expected; do
+    _mock_oc_client "$XDG_BIN_HOME/kubectl" "$installed"
+    _mock_oc_client "$TEST_DIR/bundle/kubectl" "$candidate"
+    run _install_oc_bundle_tool kubectl "$TEST_DIR/bundle/kubectl"
+    assert_success
+    assert_equal "$(_oc_client_version "$XDG_BIN_HOME/kubectl")" "$expected"
+  done <<'VERSIONS'
+v1.28.2+vendor.1 v1.35.1+vendor.2 1.35.1+vendor.2
+v1.35.1+vendor.1 v1.35.1+vendor.2 1.35.1+vendor.1
+v1.36.0+vendor.1 v1.35.1+vendor.2 1.36.0+vendor.1
+v1.35.1-rc.1+vendor.1 v1.35.1 1.35.1
+v1.35.1 v1.35.1-rc.2 1.35.1
+v1.35.1-rc.2 v1.35.1-rc.10 1.35.1-rc.10
+v1.35.1-alpha.1 v1.35.1-alpha.a 1.35.1-alpha.a
+v1.35.1-alpha.a v1.35.1-alpha.1 1.35.1-alpha.a
+v1.35.1-alpha.1a v1.35.1-alpha.2 1.35.1-alpha.1a
+v1.35.1-alpha v1.35.1-alpha.1 1.35.1-alpha.1
+v1.35.1-alpha.1 v1.35.1-alpha 1.35.1-alpha.1
+v1.35.1-beta.2 v1.35.1-beta.11 1.35.1-beta.11
+v1.35.1-beta.11 v1.35.1-rc.1 1.35.1-rc.1
+4.21.1+vendor.1 4.22.18 4.22.18
+VERSIONS
+}
+
+@test "OpenShift client version parsing rejects malformed suffixes" {
+  source "${DEVBASE_ROOT}/libs/install-custom.sh"
+  local version
+  for version in 'custom-build' 'v1.35.1+' 'v1.35.1-' 'v1.35.1+vendor..1' 'v1.35.1 garbage' 'v01.35.1' 'v1.35.1-rc.01'; do
+    _mock_oc_client "$TEST_DIR/client" "$version"
+    run _oc_client_version "$TEST_DIR/client"
+    assert_failure
+  done
+}
+
+@test "OpenShift bundle upgrades a legacy kubectl version.Info client" {
+  source "${DEVBASE_ROOT}/libs/install-custom.sh"
+  export XDG_BIN_HOME="$TEST_DIR/bin"
+  mkdir -p "$XDG_BIN_HOME" "$TEST_DIR/bundle"
+  export PATH="$XDG_BIN_HOME:$PATH"
+  # shellcheck disable=SC2329 # Invoked indirectly by _install_oc_bundle_tool
+  command_exists() { [[ -x "$XDG_BIN_HOME/$1" ]]; }
+  cat >"$XDG_BIN_HOME/kubectl" <<'SH'
+#!/bin/sh
+[ "$*" = "version --client" ] || exit 1
+printf '%s\n' 'Client Version: version.Info{Major:"1", Minor:"27", GitVersion:"v1.27.0", GitCommit:"example", Platform:"linux/amd64"}'
+SH
+  chmod +x "$XDG_BIN_HOME/kubectl"
+  _mock_oc_client "$TEST_DIR/bundle/kubectl" 'v1.35.1'
+  run _install_oc_bundle_tool kubectl "$TEST_DIR/bundle/kubectl"
+  assert_success
+  assert_equal "$(_oc_client_version "$XDG_BIN_HOME/kubectl")" '1.35.1'
+}
+
+@test "OpenShift bundle installs a missing client and preserves an unrecognized installed version" {
+  source "${DEVBASE_ROOT}/libs/install-custom.sh"
+  export XDG_BIN_HOME="$TEST_DIR/bin"
+  mkdir -p "$XDG_BIN_HOME" "$TEST_DIR/bundle"
+  export PATH="$XDG_BIN_HOME:$PATH"
+  command_exists() { [[ -x "$XDG_BIN_HOME/$1" ]]; }
+  _mock_oc_client "$TEST_DIR/bundle/kubectl" 'v1.35.1'
+  run _install_oc_bundle_tool kubectl "$TEST_DIR/bundle/kubectl"
+  assert_success
+  assert_equal "$(_oc_client_version "$XDG_BIN_HOME/kubectl")" '1.35.1'
+
+  _mock_oc_client "$XDG_BIN_HOME/oc" 'custom-build'
+  _mock_oc_client "$TEST_DIR/bundle/oc" '4.22.18'
+  add_install_warning() { echo "$*"; }
+  run _install_oc_bundle_tool oc "$TEST_DIR/bundle/oc"
+  assert_success
+  assert_output --partial 'Could not determine installed oc version; preserving it'
+  run "$XDG_BIN_HOME/oc" version --client
+  assert_output 'Client Version: custom-build'
 }
 
 # DBeaver renamed its Linux assets, and nothing tracks the URL shape - Renovate
