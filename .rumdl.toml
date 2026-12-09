@@ -6,16 +6,9 @@
 # https://github.com/rvben/rumdl
 
 [global]
+disable = ["MD013"]
 # Files and directories to ignore
-exclude = [
-    "node_modules/**",
-    ".git/**",
-    "target/**",
-    "dist/**",
-    "build/**",
-    ".mise/**",
-    "dot/.local/bin/empty.txt"
-]
+exclude = ["node_modules/**", ".git/**", "target/**", "dist/**", "build/**", ".mise/**", "dot/.local/bin/empty.txt", "CHANGELOG.md", ".github-shared", "node_modules", "vendor", "target"]
 
 # MD013 - Line length rule (disabled by setting to very high value)
 [MD013]

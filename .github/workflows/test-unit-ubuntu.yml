@@ -4,12 +4,6 @@
 name: Test Unit Ubuntu
 on: # yamllint disable-line rule:truthy
   pull_request:
-    paths:
-      - 'libs/**'
-      - 'tests/**'
-      - 'setup.sh'
-      - 'dot/.config/devbase/packages.yaml'
-      - '.github/workflows/test-unit-ubuntu.yml'
   push:
     branches:
       - main

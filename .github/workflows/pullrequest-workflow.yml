@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2025 Digg - Agency for Digital Government
+#
+# SPDX-License-Identifier: CC0-1.0
+name: Pull Request Workflow
+
+# Forge CI owns the lint and security gate: the checks of nanolinter.toml,
+# which fail the pull request on a finding. The installer's unit,
+# and compatibility checks run on every PR in the Test workflows alongside
+# this one. The installation workflows remain manual.
+on: # yamllint disable-line rule:truthy
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pr-checks:
+    name: Quality checks
+    uses: diggsweden/forge-ci/.github/workflows/pullrequest-orchestrator.yml@57d6b118e4fcabe1313c6243b3e0ca2bb3461765 # v0.96.0
+    permissions:
+      actions: read
+      contents: read
+    # The jobs run on the automatic GITHUB_TOKEN; CODE_SCANNING_TOKEN is
+    # optional and only enables the SARIF upload to Code Scanning.
+    secrets:
+      CODE_SCANNING_TOKEN: ${{ secrets.CODE_SCANNING_TOKEN }}
+    with:
+      # The lint image, pinned by digest: the plan job refuses a tag.
+      nanolinter-image: ghcr.io/itiquette/nanolinter:v0.94.13-core@sha256:3748c2443d9a0f53d52ff9d32f304703a3182758d6383e2fefcb3a7aa4f6e107
+      runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:6a69fa83a90a99924282d26f1b9d95d35155517c2469dd17ce4edf5e34aae087 # v0.96.0
+      # Lint findings fail the pull request, as the lint job did before.
+      # Dependency advisories are reported and do not fail it: the scan
+      # covers every dependency, not only the ones a pull request changes.
+      enforce-lint: true
