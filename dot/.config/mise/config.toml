@@ -3,6 +3,12 @@
 # SPDX-License-Identifier: CC0-1.0
 
 [settings]
+# Use mise's shared metadata cache to reduce direct GitHub API requests.
+use_versions_host = true
+
+# Disable installation-statistics reporting to mise-versions.
+use_versions_host_track = false
+
 # Project version files such as .nvmrc or .python-version are ignored unless a
 # tool is listed here, e.g. ["node", "python"]
 idiomatic_version_file_enable_tools = []
