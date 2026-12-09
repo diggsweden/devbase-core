@@ -114,7 +114,7 @@ A fresh install can be pinned the same way with `./setup.sh --ref <ref>` or the 
 | **vifm** | Community | Uses [vifm community themes](https://github.com/vifm/vifm-colors) |
 | **Lazygit** | Built-in | Uses built-in light/dark mode |
 | **Zellij** | Configuration | Theme colors defined in config (no separate theme files) |
-| **VSCode** | Extensions | Requires corresponding theme extensions to be installed |
+| **VSCode** | Extensions (opt-in) | Disabled by default; set `DEVBASE_VSCODE_SYNC_THEME=true` to update `settings.json` (requires theme extensions) |
 
 **Note:** All custom themes reference official color palettes from their respective projects (Nord, Dracula, Solarized, Everforest, Catppuccin, Tokyo Night, Gruvbox) to ensure visual consistency.
 

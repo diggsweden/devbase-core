@@ -154,3 +154,33 @@ teardown() {
   assert_output --partial 'status:2'
   assert_output --partial '{invalid json'
 }
+
+@test "__devbase_theme_update_terminals skips VS Code settings.json by default" {
+  if ! command -v jq &>/dev/null; then
+    skip "jq is required for this test"
+  fi
+
+  local settings_file="${HOME}/.vscode-server/data/Machine/settings.json"
+  printf '{"workbench.colorTheme": "Keep Me"}\n' > "$settings_file"
+
+  run env HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" fish -c "source '$DEVBASE_THEME_FISH'; __devbase_theme_update_terminals nord; cat '$settings_file'"
+
+  assert_success
+  assert_output --partial 'vscode:false'
+  assert_output --partial '"workbench.colorTheme": "Keep Me"'
+}
+
+@test "__devbase_theme_update_terminals updates VS Code settings.json when DEVBASE_VSCODE_SYNC_THEME=true" {
+  if ! command -v jq &>/dev/null; then
+    skip "jq is required for this test"
+  fi
+
+  local settings_file="${HOME}/.vscode-server/data/Machine/settings.json"
+  printf '{"workbench.colorTheme": "Old Theme"}\n' > "$settings_file"
+
+  run env HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" DEVBASE_VSCODE_SYNC_THEME=true fish -c "source '$DEVBASE_THEME_FISH'; __devbase_theme_update_terminals nord; cat '$settings_file'"
+
+  assert_success
+  assert_output --partial 'vscode:true'
+  assert_output --partial '"workbench.colorTheme": "Nord"'
+}

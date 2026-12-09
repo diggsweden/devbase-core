@@ -45,7 +45,7 @@ Extensions come from `dot/.config/devbase/packages.yaml`. Setup installs them wh
 
 Selected language packs add their own extensions, for example the Java pack installs the Red Hat Java tooling and the Node pack installs ESLint, Prettier, Tailwind CSS and Volar. Run `devbase-vscode-extensions --list` to see the exact set for your selection.
 
-Settings applied:
+Theme updates to VS Code `settings.json` are disabled by default so DevBase does not modify personal editor settings. Set `DEVBASE_VSCODE_SYNC_THEME=true` to opt in for `setup.sh` and `devbase-theme`:
 
 - WSL / Remote-WSL: `~/.vscode-server/data/Machine/settings.json`
 - Native Linux: `~/.config/Code/User/settings.json`

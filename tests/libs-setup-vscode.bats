@@ -423,3 +423,58 @@ teardown() {
   assert_success
   assert_output "1"
 }
+
+@test "setup_vscode leaves settings.json unchanged by default" {
+  command -v jq >/dev/null || skip "jq required to test merge behavior"
+
+  local settings_dir="${HOME}/.vscode-server/data/Machine"
+  mkdir -p "$settings_dir"
+  printf '{"workbench.colorTheme": "Keep Me"}\n' >"${settings_dir}/settings.json"
+
+  run bash -c "
+    export HOME='${HOME}'
+    export DEVBASE_ROOT='${DEVBASE_ROOT}'
+    export DEVBASE_THEME='nord'
+    export DEVBASE_VSCODE_EXTENSIONS='true'
+    source '${DEVBASE_ROOT}/libs/define-colors.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/validation.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/ui/ui-helpers.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/check-requirements.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/setup-vscode.sh' >/dev/null 2>&1
+    is_wsl() { return 1; }
+    _find_native_vscode() { return 1; }
+    setup_vscode >/dev/null 2>&1
+    cat '${settings_dir}/settings.json'
+  "
+
+  assert_success
+  assert_output --partial '"workbench.colorTheme": "Keep Me"'
+}
+
+@test "setup_vscode updates settings.json when DEVBASE_VSCODE_SYNC_THEME=true" {
+  command -v jq >/dev/null || skip "jq required to test merge behavior"
+
+  local settings_dir="${HOME}/.vscode-server/data/Machine"
+  mkdir -p "$settings_dir"
+  printf '{"workbench.colorTheme": "Old Theme"}\n' >"${settings_dir}/settings.json"
+
+  run bash -c "
+    export HOME='${HOME}'
+    export DEVBASE_ROOT='${DEVBASE_ROOT}'
+    export DEVBASE_THEME='nord'
+    export DEVBASE_VSCODE_EXTENSIONS='true'
+    export DEVBASE_VSCODE_SYNC_THEME='true'
+    source '${DEVBASE_ROOT}/libs/define-colors.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/validation.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/ui/ui-helpers.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/check-requirements.sh' >/dev/null 2>&1
+    source '${DEVBASE_ROOT}/libs/setup-vscode.sh' >/dev/null 2>&1
+    is_wsl() { return 1; }
+    _find_native_vscode() { return 1; }
+    setup_vscode >/dev/null 2>&1
+    cat '${settings_dir}/settings.json'
+  "
+
+  assert_success
+  assert_output --partial '"workbench.colorTheme": "Nord"'
+}

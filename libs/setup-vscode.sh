@@ -183,11 +183,15 @@ setup_vscode() {
 
   tui_blank_line
   if [[ "${DEVBASE_VSCODE_EXTENSIONS}" == "true" ]]; then
-    # Configure VS Code settings (theme, font, etc.)
-    configure_vscode_settings
+    if [[ "${DEVBASE_VSCODE_SYNC_THEME:-false}" == "true" ]]; then
+      # Configure VS Code settings (theme) when explicitly enabled
+      configure_vscode_settings
+      show_progress info "VS Code settings configured"
+    else
+      show_progress info "Leaving VS Code settings.json unchanged (set DEVBASE_VSCODE_SYNC_THEME=true to sync theme)"
+    fi
 
     # Extensions are now installed via convenience function after setup
-    show_progress info "VS Code settings configured"
     show_progress info "To install extensions, run: devbase-vscode-extensions"
 
     show_progress success "VS Code setup completed"

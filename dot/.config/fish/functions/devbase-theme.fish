@@ -539,9 +539,13 @@ function __devbase_theme_update_terminals --description "Update all terminal emu
         set results "$results gnome:false"
     end
     
-    # VSCode
-    if __devbase_theme_update_vscode $theme_name
-        set results "$results vscode:true"
+    # VSCode (opt-in: disabled by default so settings.json is left alone)
+    if test "$DEVBASE_VSCODE_SYNC_THEME" = "true"
+        if __devbase_theme_update_vscode $theme_name
+            set results "$results vscode:true"
+        else
+            set results "$results vscode:false"
+        end
     else
         set results "$results vscode:false"
     end
