@@ -27,7 +27,7 @@ jobs:
       CODE_SCANNING_TOKEN: ${{ secrets.CODE_SCANNING_TOKEN }}
     with:
       # The lint image, pinned by digest: the plan job refuses a tag.
-      nanolinter-image: ghcr.io/itiquette/nanolinter:v0.94.13-core@sha256:3748c2443d9a0f53d52ff9d32f304703a3182758d6383e2fefcb3a7aa4f6e107
+      nanolinter-image: ghcr.io/itiquette/nanolinter:v0.94.20-core@sha256:d7698baa73106d3feb215e0d4f8aed8c974769cf3a4c5c5b7e5e7cd8d3bd81c6
       runtime-image: ghcr.io/diggsweden/forge-ci-runtime-base@sha256:6a69fa83a90a99924282d26f1b9d95d35155517c2469dd17ce4edf5e34aae087 # v0.96.0
       # Lint findings fail the pull request, as the lint job did before.
       # Dependency advisories are reported and do not fail it: the scan
