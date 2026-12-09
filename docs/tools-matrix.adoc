@@ -858,7 +858,7 @@ toc::[]
 
 |link:https://github.com/slsa-framework/slsa-verifier[slsa-verifier]
 |SLSA provenance verification
-|mise/github
+|mise/aqua
 |Apache-2.0
 |
 
@@ -880,8 +880,14 @@ toc::[]
 |LGPL-2.1
 |
 
-|link:https://codeberg.org/itiquette/gommitlint[gommitlint]
+|link:https://codefloe.com/itiquette/gommitlint[gommitlint]
 |Git commit policy enforcement
+|mise/forgejo
+|EUPL-1.2
+|
+
+|link:https://codefloe.com/itiquette/nanolinter[nanolinter]
+|Unified multi-language linter and security verifier
 |mise/forgejo
 |EUPL-1.2
 |
@@ -1055,6 +1061,40 @@ toc::[]
 |===
 
 == Packs (selected during setup)
+
+=== ai (opencode / codex / nono sandbox)
+
+==== mise tools
+
+[cols="2,3,1,2,1", options="header"]
+|===
+|Tool |Description |Install |License |Notes
+
+|link:https://github.com/anomalyco/opencode[opencode]
+|AI coding agent (sandbox via nono-wrapper)
+|mise/aqua
+|MIT
+|
+
+|link:https://github.com/openai/codex[codex]
+|OpenAI Codex CLI (sandbox via nono-wrapper)
+|mise/aqua
+|Apache-2.0
+|
+
+|link:https://mise.jdx.dev/registry.html[nono]
+|Kernel-enforced sandbox runtime
+|mise/native
+|Apache-2.0
+|
+
+|link:https://github.com/diggsweden/nono-wrapper[nono-wrapper]
+|Sandboxed AI coding agent launcher
+|mise/github
+|EUPL-1.2 OR GPL-3.0-or-later
+|
+
+|===
 
 === java (temurin / maven / gradle / pmd)
 

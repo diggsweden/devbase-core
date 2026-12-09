@@ -167,7 +167,7 @@ core:
     hadolint: {backend: "aqua:hadolint/hadolint", version: "v2.15.1", description: "Dockerfile linter", license: "GPL-3.0"} # renovate: datasource=github-releases depName=hadolint/hadolint
     shellcheck: {backend: "aqua:koalaman/shellcheck", version: "v0.11.0", description: "Shell script linter", license: "GPL-3.0"} # renovate: datasource=github-releases depName=koalaman/shellcheck
     shfmt: {backend: "aqua:mvdan/sh", version: "v3.14.1", description: "Shell script formatter", license: "BSD-3-Clause"} # renovate: datasource=github-releases depName=mvdan/sh
-    rumdl: {backend: "aqua:rvben/rumdl", version: "v0.2.79", description: "Documentation linter", license: "MIT"} # renovate: datasource=github-releases depName=rvben/rumdl
+    rumdl: {backend: "aqua:rvben/rumdl", version: "v0.3.10", description: "Documentation linter", license: "MIT"} # renovate: datasource=github-releases depName=rvben/rumdl
     typos: {backend: "aqua:crate-ci/typos", version: "v1.51.1", description: "Source code spell checker", license: "MIT OR Apache-2.0"} # renovate: datasource=github-releases depName=crate-ci/typos
     taplo: {backend: "aqua:tamasfe/taplo", version: "0.10.0", description: "TOML linter and formatter", license: "MIT"} # renovate: datasource=github-releases depName=tamasfe/taplo
     editorconfig-checker: {backend: "github:editorconfig-checker/editorconfig-checker", version: "v4.0.2", description: "Verifies files against .editorconfig", license: "MIT"} # renovate: datasource=github-releases depName=editorconfig-checker/editorconfig-checker
@@ -178,19 +178,20 @@ core:
     syft: {backend: "aqua:anchore/syft", version: "v1.54.1", description: "SBOM generator", license: "Apache-2.0"} # renovate: datasource=github-releases depName=anchore/syft
     scorecard: {backend: "aqua:ossf/scorecard", version: "v5.6.0", description: "Security scorecards for OSS", license: "Apache-2.0"} # renovate: datasource=github-releases depName=ossf/scorecard
     cosign: {backend: "aqua:sigstore/cosign", version: "3.1.3", description: "Container signing and verification", license: "Apache-2.0"} # renovate: datasource=github-releases depName=sigstore/cosign
-    slsa-verifier: {backend: "github:slsa-framework/slsa-verifier", version: "v2.7.1", description: "SLSA provenance verification", license: "Apache-2.0"} # renovate: datasource=github-releases depName=slsa-framework/slsa-verifier
+    slsa-verifier: {backend: "aqua:slsa-framework/slsa-verifier", version: "v2.7.1", description: "SLSA provenance verification", license: "Apache-2.0"} # renovate: datasource=github-releases depName=slsa-framework/slsa-verifier
     trivy: {backend: "aqua:aquasecurity/trivy", version: "v0.76.2", description: "Vulnerability and misconfiguration scanner for filesystems and images", license: "Apache-2.0"} # renovate: datasource=github-releases depName=aquasecurity/trivy
     osv-scanner: {backend: "aqua:google/osv-scanner", version: "v2.7.1", description: "Dependency vulnerability scanner (OSV database)", license: "Apache-2.0"} # renovate: datasource=github-releases depName=google/osv-scanner
-    opengrep: {backend: "aqua:opengrep/opengrep", version: "v1.30.2", description: "SAST scanner (Semgrep-compatible rules)", license: "LGPL-2.1"} # renovate: datasource=github-releases depName=opengrep/opengrep
+    opengrep: {backend: "aqua:opengrep/opengrep", version: "v1.33.1", description: "SAST scanner (Semgrep-compatible rules)", license: "LGPL-2.1"} # renovate: datasource=github-releases depName=opengrep/opengrep
     # Standards
-    gommitlint: {backend: "forgejo:itiquette/gommitlint", version: "0.9.12", description: "Git commit policy enforcement", license: "EUPL-1.2"} # renovate: datasource=forgejo-releases depName=itiquette/gommitlint registryUrl=https://codeberg.org
+    gommitlint: {backend: "forgejo:itiquette/gommitlint[api_url=https://codefloe.com/api/v1]", version: "0.94.9", description: "Git commit policy enforcement", license: "EUPL-1.2"} # renovate: datasource=forgejo-releases depName=itiquette/gommitlint registryUrl=https://codefloe.com
+    nanolinter: {backend: "forgejo:itiquette/nanolinter[api_url=https://codefloe.com/api/v1]", version: "0.94.20", description: "Unified multi-language linter and security verifier", license: "EUPL-1.2"} # renovate: datasource=forgejo-releases depName=itiquette/nanolinter registryUrl=https://codefloe.com
     publiccode-parser: {backend: "github:italia/publiccode-parser-go", version: "v5.4.3", description: "publiccode.yml validator", license: "AGPL-3.0"} # renovate: datasource=github-releases depName=italia/publiccode-parser-go
     # Testing
     bats: {backend: "aqua:bats-core/bats-core", version: "1.14.0", description: "Bash automated testing system", license: "MIT"} # renovate: datasource=github-releases depName=bats-core/bats-core
 
   # Custom installers (distro-agnostic, installers handle deb/rpm)
   custom:
-    mise: {version: "v2026.10.13", installer: "install_mise", description: "Multi-runtime version manager", license: "MIT"} # renovate: datasource=github-releases depName=jdx/mise
+    mise: {version: "v2026.12.0", installer: "install_mise", description: "Multi-runtime version manager", license: "MIT"} # renovate: datasource=github-releases depName=jdx/mise
     gum: {version: "2.0.2", installer: "install_gum", description: "Shell script TUI components (setup UI)", license: "MIT"} # renovate: datasource=github-releases depName=charmbracelet/gum
     fisher: {version: "4.4.8", installer: "install_fisher", description: "Fish plugin manager", license: "MIT"} # renovate: datasource=github-releases depName=jorgebucaran/fisher
     fzf_fish: {version: "v11.0", installer: "install_fzf_fish", description: "Fish fzf key bindings plugin", license: "MIT"} # renovate: datasource=github-releases depName=PatrickF1/fzf.fish
@@ -221,6 +222,14 @@ core:
 # PACKS - User selects during install (all selected by default)
 # ==============================================================================
 packs:
+  ai:
+    description: "(opencode / codex / nono sandbox)"
+    mise:
+      opencode: {backend: "aqua:anomalyco/opencode", version: "v2.4.3", description: "AI coding agent (sandbox via nono-wrapper)", license: "MIT"} # renovate: datasource=github-releases depName=anomalyco/opencode
+      codex: {backend: "aqua:openai/codex", version: "0.173.0", description: "OpenAI Codex CLI (sandbox via nono-wrapper)", license: "Apache-2.0"} # renovate: datasource=github-releases depName=openai/codex extractVersion=^rust-v(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
+      nono: {version: "0.82.0", description: "Kernel-enforced sandbox runtime", license: "Apache-2.0"} # renovate: datasource=github-releases depName=nolabs-ai/nono
+      nono-wrapper: {backend: "github:diggsweden/nono-wrapper", version: "v1.0.0-rc.1", description: "Sandboxed AI coding agent launcher", license: "EUPL-1.2 OR GPL-3.0-or-later"} # renovate: datasource=github-releases depName=diggsweden/nono-wrapper
+
   java:
     # System apps use distro-supported Java 25 LTS; mise tracks approved LTS lines.
     description: "(temurin / maven / gradle / pmd)"

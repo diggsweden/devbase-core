@@ -11,11 +11,31 @@
   },
   "packageRules": [
     {
+      "description": "nono-wrapper supports only OpenCode v2; its official pack requires 2.1 or later",
+      "matchPackageNames": ["anomalyco/opencode"],
+      "ignoreUnstable": true,
+      "allowedVersions": ">=2.1.0 <3.0.0",
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Track stable Codex releases; the manifest extracts semver from upstream rust-v tags for Aqua",
+      "matchPackageNames": ["openai/codex"],
+      "ignoreUnstable": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Review nono 1.x CLI and pack compatibility with nono-wrapper before upgrading",
+      "matchPackageNames": ["nolabs-ai/nono"],
+      "allowedVersions": "<1.0.0",
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Allow current and announced Java LTS lines, requiring Adoptium's LTS marker",
       "matchDatasources": ["java-version"],
       "matchPackageNames": ["java-temurin"],
       "ignoreUnstable": true,
-      "allowedVersions": "/^(25|29)\\..*\\.LTS$/"
+      "allowedVersions": "/^(25|29)\\..*\\.LTS$/",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Allow approved Node lines only after upstream promotes them to LTS",
@@ -23,18 +43,27 @@
       "matchPackageNames": ["node"],
       "versioning": "node",
       "ignoreUnstable": true,
-      "allowedVersions": "/^v?(24|26|27|28)\\./"
+      "allowedVersions": "/^v?(24|26|27|28)\\./",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Keep the Aqua yq tool, package manifest and parser bootstrap pins together",
       "matchPackageNames": ["mikefarah/yq"],
-      "groupName": "yq"
+      "groupName": "yq",
+      "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Keep the rumdl pins in packages.yaml (github-releases) and .mise.toml (mise manager, github-tags) together; skip v0.1.72 (aqua attestation verification fails). The 7-day release age comes from the shared base config.",
+      "description": "Hold Opengrep on 1.x until the Aqua registry updates Linux asset names from opengrep_manylinux_x86 to opengrep_linux_x86",
+      "matchPackageNames": ["opengrep/opengrep"],
+      "allowedVersions": "<2.0.0",
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Keep the rumdl pins in packages.yaml (github-releases) and .mise.toml (mise manager, github-tags) together; skip v0.1.72 (aqua attestation verification fails).",
       "matchPackageNames": ["rvben/rumdl"],
       "groupName": "rumdl",
-      "allowedVersions": "!=v0.1.72"
+      "allowedVersions": "!=v0.1.72",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "JetBrains versions can have four parts (2025.3.6.1), which semver cannot order",
