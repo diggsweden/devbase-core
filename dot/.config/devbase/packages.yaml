@@ -225,7 +225,7 @@ packs:
   ai:
     description: "(opencode / nono sandbox)"
     mise:
-      opencode: {backend: "aqua:anomalyco/opencode", version: "v2.4.3", description: "AI coding agent (sandbox via nono-wrapper)", license: "MIT"} # renovate: datasource=github-releases depName=anomalyco/opencode
+      opencode: {backend: "aqua:anomalyco/opencode", version: "v2.5.1", description: "AI coding agent (sandbox via nono-wrapper)", license: "MIT"} # renovate: datasource=github-releases depName=anomalyco/opencode
       nono: {version: "0.82.0", description: "Kernel-enforced sandbox runtime", license: "Apache-2.0"} # renovate: datasource=github-releases depName=nolabs-ai/nono
       nono-wrapper: {backend: "github:diggsweden/nono-wrapper", version: "v1.0.0-rc.3", description: "Sandboxed AI coding agent launcher", license: "EUPL-1.2 OR GPL-3.0-or-later"} # renovate: datasource=github-releases depName=diggsweden/nono-wrapper
 
