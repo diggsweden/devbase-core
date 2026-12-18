@@ -211,6 +211,14 @@ Set in `devbase-custom-config/config/org.env` - affects installation behavior:
 | _(mise default)_
 | Optional `true`/`false` setting for Python builds. Set `false` with a precompiled Python mirror to avoid the pyenv Git/source fallback. Applied during bootstrap and in global mise settings.
 
+| `DEVBASE_UV_SYSTEM_CERTS`
+| _(none)_
+| Set to `true` to use the system certificate store for uv during installation and in Fish. This also covers direct wheel URLs in frozen locks, independently of the PyPI index.
+
+| `DEVBASE_REQUESTS_CA_BUNDLE`
+| _(none)_
+| Path to the trusted CA bundle for Python Requests clients such as OpenGrep. Exported as `REQUESTS_CA_BUNDLE` during bootstrap and in Fish, independently of uv.
+
 | `DEVBASE_RUSTUP_DIST_SERVER`, `DEVBASE_RUSTUP_UPDATE_ROOT`
 | _(none)_
 | Rust distribution and rustup update mirrors. Exported during installation and in Fish; when both are set, also supplied as the generated Rust tool's `install_env`.

@@ -329,7 +329,7 @@ process_all_templates() {
   fi
 
   # Generate registry config if any registry is configured
-  if [[ -n "${DEVBASE_PYPI_REGISTRY:-}" ]] || [[ -n "${DEVBASE_NPM_REGISTRY:-}" ]] ||
+  if [[ -n "${DEVBASE_PYPI_REGISTRY:-}${DEVBASE_UV_SYSTEM_CERTS:-}${DEVBASE_REQUESTS_CA_BUNDLE:-}" ]] || [[ -n "${DEVBASE_NPM_REGISTRY:-}" ]] ||
     [[ -n "${DEVBASE_CYPRESS_REGISTRY:-}" ]] || [[ -n "${DEVBASE_TESTCONTAINERS_PREFIX:-}" ]] ||
     [[ -n "${DEVBASE_GO_REGISTRY:-}${DEVBASE_GO_SUMDB:-}${DEVBASE_RUSTUP_DIST_SERVER:-}${DEVBASE_RUSTUP_UPDATE_ROOT:-}" ]]; then
     local registry_target="${temp_dir}/.config/fish/conf.d/00-registry.fish"
@@ -549,9 +549,11 @@ EOF
     has_config=true
   fi
 
-  # Native Go/rustup settings also apply to commands run outside mise.
+  # Native client settings also apply to commands run outside mise.
   local mapping source_var target_var value
   for mapping in \
+    DEVBASE_UV_SYSTEM_CERTS:UV_SYSTEM_CERTS \
+    DEVBASE_REQUESTS_CA_BUNDLE:REQUESTS_CA_BUNDLE \
     DEVBASE_GO_REGISTRY:GOPROXY \
     DEVBASE_GO_SUMDB:GOSUMDB \
     DEVBASE_RUSTUP_DIST_SERVER:RUSTUP_DIST_SERVER \

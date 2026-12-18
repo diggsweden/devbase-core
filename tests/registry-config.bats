@@ -23,7 +23,8 @@ setup() {
   unset DEVBASE_GO_REGISTRY DEVBASE_GO_SUMDB DEVBASE_RUSTUP_DIST_SERVER DEVBASE_RUSTUP_UPDATE_ROOT
   unset DEVBASE_NPM_REGISTRY DEVBASE_CYPRESS_REGISTRY DEVBASE_CARGO_REGISTRY DEVBASE_RUBYGEMS_REGISTRY
   unset CARGO_HOME BUNDLE_CONFIG BUNDLE_USER_HOME BUNDLE_USER_CONFIG
-  unset GEMRC UV_DEFAULT_INDEX
+  unset GEMRC UV_DEFAULT_INDEX DEVBASE_UV_SYSTEM_CERTS UV_SYSTEM_CERTS
+  unset DEVBASE_REQUESTS_CA_BUNDLE REQUESTS_CA_BUNDLE
   source "${DEVBASE_LIBS}/bootstrap/bootstrap-apply.sh"
   source "${DEVBASE_LIBS}/handle-network.sh"
   source "${DEVBASE_LIBS}/pkg/pkg-apt.sh"
@@ -47,6 +48,8 @@ teardown() {
   apply_environment_settings
   assert_equal "$MISE_URL_REPLACEMENTS" '{"https://personal.example/":"https://personal-mirror.example/"}'
   [[ ! -v UV_DEFAULT_INDEX ]]
+  [[ ! -v UV_SYSTEM_CERTS ]]
+  [[ ! -v REQUESTS_CA_BUNDLE ]]
   generate_mise_config "$TEST_DIR/mise.toml"
   assert_equal "$(yq -p=toml '.settings.url_replacements' "$TEST_DIR/mise.toml")" null
   assert_equal "$(yq -p=toml '.tools.rust' "$TEST_DIR/mise.toml")" 1.98.1
@@ -542,6 +545,32 @@ EOF
   run fish --no-config -c 'source $argv[1]; printf "%s\n" $PIP_INDEX_URL $UV_DEFAULT_INDEX' "$TEST_DIR/registry.fish"
   assert_success
   assert_output "$DEVBASE_PYPI_REGISTRY"$'\n'"$DEVBASE_PYPI_REGISTRY"
+}
+
+@test "uv system certificates apply during installation and in a new Fish without a custom index" {
+  command -v fish >/dev/null || skip 'fish required'
+  export DEVBASE_UV_SYSTEM_CERTS=true
+  apply_environment_settings
+  assert_equal "$UV_SYSTEM_CERTS" true
+  [[ ! -v UV_DEFAULT_INDEX ]]
+  generate_fish_registry_config "$TEST_DIR/registry.fish"
+  unset UV_SYSTEM_CERTS
+  run fish --no-config -c 'source $argv[1]; printenv UV_SYSTEM_CERTS' "$TEST_DIR/registry.fish"
+  assert_success
+  assert_output true
+}
+
+@test "Requests CA bundle works independently of uv and package registries" {
+  command -v fish >/dev/null || skip 'fish required'
+  export DEVBASE_REQUESTS_CA_BUNDLE="$TEST_DIR/trusted roots.pem"
+  apply_environment_settings
+  assert_equal "$REQUESTS_CA_BUNDLE" "$DEVBASE_REQUESTS_CA_BUNDLE"
+  [[ ! -v UV_SYSTEM_CERTS ]]
+  generate_fish_registry_config "$TEST_DIR/registry.fish"
+  unset REQUESTS_CA_BUNDLE
+  run fish --no-config -c 'source $argv[1]; printenv REQUESTS_CA_BUNDLE' "$TEST_DIR/registry.fish"
+  assert_success
+  assert_output "$DEVBASE_REQUESTS_CA_BUNDLE"
 }
 
 @test "without org registries core does not install Gradle or container mirror configuration" {
